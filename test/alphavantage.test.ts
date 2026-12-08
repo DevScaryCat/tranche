@@ -1,7 +1,7 @@
-// Alpha Vantage 클라이언트 테스트. 네트워크를 전혀 쓰지 않아요 (가짜 fetch).
-// 가짜 응답은 2026-12-08 에 demo 키로 받은 실제 응답(IBM)에서 몇 줄만 남긴 거예요.
-// 실제 응답은 값이 없을 때 null 이나 "n/a" 를 썼고, "None"·"-" 는 다른 항목에서 쓰는 표기라 따로 시험해요.
-// 실적 설명회 원문은 구조(speaker·title·content·sentiment)만 그대로 두고 내용은 짧은 문장으로 바꿨어요.
+// Alpha Vantage 클라이언트 테스트. 네트워크를 전혀 쓰지 않는다 (가짜 fetch).
+// 가짜 응답은 2026-12-08 에 demo 키로 받은 실제 응답(IBM)에서 몇 줄만 남긴 것이다.
+// 실제 응답은 값이 없을 때 null 이나 "n/a" 를 썼고, "None"·"-" 는 다른 항목에서 쓰는 표기라 따로 시험한다.
+// 실적 설명회 원문은 구조(speaker·title·content·sentiment)만 그대로 두고 내용은 짧은 문장으로 바꿨다.
 import { existsSync } from "node:fs";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -106,7 +106,7 @@ const estimatesBody = {
       revenue_estimate_low: "20130000000.00",
       revenue_estimate_analyst_count: "17.00",
     },
-    // 여기부터는 이미 실적이 나온 분기의 옛 추정치예요 (실제 응답에는 2017년까지 40줄쯤 이어져요).
+    // 여기부터는 이미 실적이 나온 분기의 옛 추정치다 (실제 응답에는 2017년까지 40줄쯤 이어진다).
     {
       date: "2026-09-30",
       horizon: "fiscal quarter",
@@ -171,7 +171,7 @@ const holdingsBody = {
   shares_with_unchanged_holdings: "629349942",
   total_institutional_ownership_percentage: "74%",
   holdings: [
-    // 맨 위 줄은 2025년 말 뒤로 보고가 없는 옛 법인이에요 (실제 응답에도 이렇게 남아 있어요).
+    // 맨 위 줄은 2025년 말 뒤로 보고가 없는 옛 법인이다 (실제 응답에도 이렇게 남아 있다).
     holder("VANGUARD GROUP INC", "97216131", "1439824", "1.50%", "increased", "2025-12-31"),
     holder("BLACKROCK", "75972691", "-790790", "-1.03%", "decreased", "2026-09-30"),
     holder("VANGUARD CAPITAL MANAGEMENT LLC", "61668152", "282786", "0.46%", "increased", "2026-09-30"),
@@ -208,8 +208,8 @@ const transcriptBody = (quarter: string, intro = "Welcome to the earnings presen
 
 const noTranscript = (quarter: string) => ({ symbol: "IBM", quarter, transcript: [] });
 
-// Alpha Vantage 가 HTTP 200 으로 돌려주는 안내문들이에요.
-// demo 키로는 이런 답을 받아 볼 수 없어서, 널리 알려진 문구를 옮겨 적었어요 (직접 받아서 확인한 건 아니에요).
+// Alpha Vantage 가 HTTP 200 으로 돌려주는 안내문들.
+// demo 키로는 이런 답을 받아 볼 수 없어서, 널리 알려진 문구를 옮겨 적었다 (직접 받아서 확인한 건 아니다).
 const PREMIUM =
   "Thank you for using Alpha Vantage! This is a premium endpoint. You may subscribe to any of the premium plans at https://www.alphavantage.co/premium/ to instantly unlock all premium endpoints";
 const DAILY_LIMIT = `We have detected your API key as ${KEY} and our standard API rate limit is 25 requests per day. Please subscribe to any of the premium plans at https://www.alphavantage.co/premium/ to instantly remove all daily rate limits.`;
@@ -227,7 +227,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 type Handler = (url: URL, n: number) => Response | Promise<Response>;
 
-/** 기본 응답: 추정치·기관 보유는 위 자료, 원문은 2026Q2 만 있고 2026Q3 은 아직 없어요. */
+/** 기본 응답: 추정치·기관 보유는 위 자료, 원문은 2026Q2 만 있고 2026Q3 은 아직 없다. */
 const demo: Handler = (url) => {
   const quarter = url.searchParams.get("quarter") ?? "";
   switch (url.searchParams.get("function")) {
@@ -253,8 +253,8 @@ afterAll(async () => {
 });
 
 /**
- * 새 임시 캐시 폴더와 가짜 fetch 로 클라이언트를 만들어요.
- * make() 는 같은 폴더를 쓰는 새 클라이언트예요 (프로그램을 다시 켠 것과 같아요). state.handler 를 바꾸면 그 뒤 응답이 바뀌어요.
+ * 새 임시 캐시 폴더와 가짜 fetch 로 클라이언트를 만든다.
+ * make() 는 같은 폴더를 쓰는 새 클라이언트다 (프로그램을 다시 켠 것과 같다). state.handler 를 바꾸면 그 뒤 응답이 바뀐다.
  */
 async function setup(handler: Handler = demo, opts: { dailyBudget?: number } = {}) {
   const cacheDir = await mkdtemp(join(tmpdir(), "av-test-"));
@@ -269,13 +269,13 @@ async function setup(handler: Handler = demo, opts: { dailyBudget?: number } = {
   }) as typeof fetch;
   const sleepImpl = async (ms: number) => {
     waits.push(ms);
-    if (vi.isFakeTimers()) vi.setSystemTime(Date.now() + ms); // 가짜 시계를 쓰는 테스트에서는 기다린 만큼 시계를 앞으로 돌려요
+    if (vi.isFakeTimers()) vi.setSystemTime(Date.now() + ms); // 가짜 시계를 쓰는 테스트에서는 기다린 만큼 시계를 앞으로 돌린다
   };
   const make = () => new AlphaVantageClient(KEY, cacheDir, { fetchImpl, sleepImpl, ...opts });
   return { cacheDir, requests, waits, state, make, av: make() };
 }
 
-/** 던진 오류를 받아요. 던지지 않으면 테스트가 실패해요. */
+/** 던진 오류를 받는다. 던지지 않으면 테스트가 실패한다. */
 async function failure(p: Promise<unknown>): Promise<AlphaVantageError> {
   const err = await p.then(
     () => null,
@@ -290,7 +290,7 @@ const fn = (url: URL | undefined) => url?.searchParams.get("function");
 // ── 응답 정리 ───────────────────────────────────────────
 
 describe("Alpha Vantage 추정치 정리", () => {
-  it("아직 실적이 나오지 않은 기간만 가까운 순서로 골라요 (분기 2개 + 회계연도 2개)", () => {
+  it("아직 실적이 나오지 않은 기간만 가까운 순서로 고른다 (분기 2개 + 회계연도 2개)", () => {
     const s = parseEstimates(estimatesBody, "2026-12-08")!;
     expect(s.asOf).toBe("2026-12-08");
     expect(s.periods.map((p) => `${p.date} ${p.horizon}`)).toEqual([
@@ -313,7 +313,7 @@ describe("Alpha Vantage 추정치 정리", () => {
       epsRevision30d: 0,
       epsRevision90d: 0.0052,
       revisionsUp7d: 0,
-      revisionsDown7d: null, // 실제 응답이 null 로 줘요
+      revisionsDown7d: null, // 실제 응답이 null 로 준다
       revisionsUp30d: 7,
       revisionsDown30d: 8,
       revenueAvg: 20_382_528_670,
@@ -325,8 +325,8 @@ describe("Alpha Vantage 추정치 정리", () => {
     expect(s.periods[1]).toMatchObject({ epsAvg: 12.4164, epsRevision30d: -0.0002, epsRevision90d: 0.0078, revenueAvg: 70_544_422_260 });
   });
 
-  it("분기가 끝났어도 실적 발표 전이면 그 분기를 계속 보여줘요", () => {
-    // 2027-01-15: 12월 분기는 끝났지만 아직 발표 전이라, 끝나지 않은 분기가 하나(3월)만 남아 있어요.
+  it("분기가 끝났어도 실적 발표 전이면 그 분기를 계속 보여준다", () => {
+    // 2027-01-15: 12월 분기는 끝났지만 아직 발표 전이라, 끝나지 않은 분기가 하나(3월)만 남아 있다.
     const s = parseEstimates(estimatesBody, "2027-01-15")!;
     expect(s.periods.map((p) => `${p.date} ${p.horizon}`)).toEqual([
       "2026-12-31 fiscal quarter",
@@ -336,27 +336,27 @@ describe("Alpha Vantage 추정치 정리", () => {
     ]);
   });
 
-  it("끝난 지 90일이 넘은 기간은 발표를 기다리는 것으로 보지 않아요", () => {
+  it("끝난 지 90일이 넘은 기간은 발표를 기다리는 것으로 보지 않는다", () => {
     const labels = (today: string) => parseEstimates(estimatesBody, today)?.periods.map((p) => `${p.date} ${p.horizon}`);
-    // 2027-03-30: 12월에 끝난 분기·회계연도는 89일 전이라 아직 넣어요
+    // 2027-03-30: 12월에 끝난 분기·회계연도는 89일 전이라 아직 넣는다
     expect(labels("2027-03-30")).toEqual(["2026-12-31 fiscal quarter", "2026-12-31 fiscal year", "2027-03-31 fiscal quarter", "2027-12-31 fiscal year"]);
-    // 2027-04-01: 91일 전이라 빼요.
-    // 분기는 아직 끝나지 않은 줄이 하나도 없어서(앞날의 추정치가 없는 응답) 지난 분기를 끼워 넣지 않아요.
+    // 2027-04-01: 91일 전이라 뺀다.
+    // 분기는 아직 끝나지 않은 줄이 하나도 없어서(앞날의 추정치가 없는 응답) 지난 분기를 끼워 넣지 않는다.
     expect(labels("2027-04-01")).toEqual(["2027-12-31 fiscal year"]);
     // 전부 지난 기간이면 null
     expect(parseEstimates(estimatesBody, "2029-01-01")).toBeNull();
   });
 
-  it("앞으로의 기간이 하나만 있는 응답에서는 끝난 지 얼마 안 된 기간까지만 같이 줘요", () => {
+  it("앞으로의 기간이 하나만 있는 응답에서는 끝난 지 얼마 안 된 기간까지만 같이 준다", () => {
     const row = (date: string) => ({ date, horizon: "fiscal quarter", eps_estimate_average: "1.00" });
     const body = { estimates: [row("2026-12-31"), row("2026-09-30"), row("2026-06-30")] };
     const dates = (today: string) => parseEstimates(body, today)?.periods.map((p) => p.date);
     expect(dates("2026-12-08")).toEqual(["2026-09-30", "2026-12-31"]);
     expect(dates("2026-12-31")).toEqual(["2026-12-31"]); // 9월 분기는 끝난 지 92일
-    expect(dates("2027-01-01")).toBeUndefined(); // 아직 끝나지 않은 기간이 없어요
+    expect(dates("2027-01-01")).toBeUndefined(); // 아직 끝나지 않은 기간이 없다
   });
 
-  it("기간 종류가 next·current·historical 로 적혀 와도 알아봐요", () => {
+  it("기간 종류가 next·current·historical 로 적혀 와도 알아본다", () => {
     const row = (date: string, horizon: string) => ({ date, horizon, eps_estimate_average: "1.00" });
     const s = parseEstimates(
       {
@@ -365,7 +365,7 @@ describe("Alpha Vantage 추정치 정리", () => {
           row("2026-12-31", "current fiscal year"),
           row("2027-03-31", "next fiscal quarter"),
           row("2026-12-31", "current fiscal quarter"),
-          row("2026-12-31", "historical fiscal quarter"), // 겹치는 옛 줄은 빼요
+          row("2026-12-31", "historical fiscal quarter"), // 겹치는 옛 줄은 뺀다
           row("2026-09-30", "historical fiscal quarter"),
           row("2025-12-31", "historical fiscal year"),
         ],
@@ -405,7 +405,7 @@ describe("Alpha Vantage 추정치 정리", () => {
     expect(rev("1.10", "None", undefined)).toEqual([null, null]);
   });
 
-  it('"None"·"-"·빈칸·없는 항목은 null 로 두고, 숫자로 와도 받아요', () => {
+  it('"None"·"-"·빈칸·없는 항목은 null 로 두고, 숫자로 와도 받는다', () => {
     const s = parseEstimates(
       {
         symbol: "X",
@@ -440,7 +440,7 @@ describe("Alpha Vantage 추정치 정리", () => {
       eps30dAgo: 0.95,
       eps60dAgo: null,
       eps90dAgo: null,
-      epsRevision30d: null, // 지금 추정치가 없으면 변화율도 없어요
+      epsRevision30d: null, // 지금 추정치가 없으면 변화율도 없다
       epsRevision90d: null,
       revisionsUp7d: 3,
       revisionsDown7d: null,
@@ -453,11 +453,11 @@ describe("Alpha Vantage 추정치 정리", () => {
     });
   });
 
-  it("이상한 입력에는 던지지 않고 null 을 줘요", () => {
+  it("이상한 입력에는 던지지 않고 null 을 준다", () => {
     for (const body of [null, undefined, 42, "text", [], {}, { estimates: "None" }, { estimates: [] }, { estimates: [null, 3, "x", {}, { date: "soon" }] }]) {
       expect(parseEstimates(body, "2026-12-08")).toBeNull();
     }
-    // 숫자가 하나도 없는 줄, 없는 날짜(2월 31일)는 건너뛰어요
+    // 숫자가 하나도 없는 줄, 없는 날짜(2월 31일)는 건너뛴다
     const unusable = [
       { date: "2027-03-31", horizon: "fiscal quarter" },
       { date: "2027-02-31", eps_estimate_average: "1" },
@@ -469,7 +469,7 @@ describe("Alpha Vantage 추정치 정리", () => {
 });
 
 describe("Alpha Vantage 실적 설명회 원문 정리", () => {
-  it("발언을 순서대로 담고 감성 점수를 숫자로 바꿔요", () => {
+  it("발언을 순서대로 담고 감성 점수를 숫자로 바꾼다", () => {
     const t = parseTranscript(transcriptBody("2024Q1"), "2024Q1", 45_000)!;
     expect(t.quarter).toBe("2024Q1");
     expect(t.truncated).toBe(false);
@@ -484,7 +484,7 @@ describe("Alpha Vantage 실적 설명회 원문 정리", () => {
     expect(t.totalChars).toBe(t.turns.reduce((sum, x) => sum + x.text.length, 0));
   });
 
-  it("maxChars 를 넘으면 앞에서부터 발언 단위로 잘라요", () => {
+  it("maxChars 를 넘으면 앞에서부터 발언 단위로 자른다", () => {
     const body = {
       symbol: "IBM",
       quarter: "2026Q2",
@@ -496,22 +496,22 @@ describe("Alpha Vantage 실적 설명회 원문 정리", () => {
       ],
     };
     const t = parseTranscript(body, "2026Q2", 350)!;
-    // 셋째 발언(300자)을 넣으면 600자가 돼서, 둘째 발언까지만 담아요. 뒤의 짧은 발언을 끼워 넣지도 않아요.
+    // 셋째 발언(300자)을 넣으면 600자가 돼서, 둘째 발언까지만 담는다. 뒤의 짧은 발언을 끼워 넣지도 않는다.
     expect(t.turns.map((x) => x.speaker)).toEqual(["A", "B"]);
     expect(t.turns[1]!.text).toHaveLength(200);
     expect(t).toMatchObject({ truncated: true, totalChars: 650 });
-    // 딱 맞으면 자르지 않아요
+    // 딱 맞으면 자르지 않는다
     expect(parseTranscript(body, "2026Q2", 650)).toMatchObject({ truncated: false, totalChars: 650 });
     expect(parseTranscript(body, "2026Q2", 300)!.turns.map((x) => x.speaker)).toEqual(["A", "B"]);
     expect(parseTranscript(body, "2026Q2", 299)!.turns.map((x) => x.speaker)).toEqual(["A"]);
-    // 첫 발언 하나가 한도보다 길면 그 발언을 한도까지만 담아요
+    // 첫 발언 하나가 한도보다 길면 그 발언을 한도까지만 담는다
     const tiny = parseTranscript(body, "2026Q2", 40)!;
     expect(tiny.turns).toHaveLength(1);
     expect(tiny.turns[0]).toMatchObject({ speaker: "A", text: "a".repeat(40) });
     expect(tiny.truncated).toBe(true);
   });
 
-  it('직함이 "None" 이거나 없으면 null, 내용이 빈 발언은 빼요', () => {
+  it('직함이 "None" 이거나 없으면 null, 내용이 빈 발언은 뺀다', () => {
     const t = parseTranscript(
       {
         transcript: [
@@ -533,7 +533,7 @@ describe("Alpha Vantage 실적 설명회 원문 정리", () => {
     ]);
   });
 
-  it("원문이 없거나 이상한 입력이면 null 을 줘요", () => {
+  it("원문이 없거나 이상한 입력이면 null 을 준다", () => {
     for (const body of [null, undefined, "text", 7, [], {}, noTranscript("2026Q3"), { transcript: "None" }, { transcript: [{ speaker: "A" }] }, { Note: OLD_NOTE }]) {
       expect(parseTranscript(body, "2026Q3", 45_000)).toBeNull();
     }
@@ -543,7 +543,7 @@ describe("Alpha Vantage 실적 설명회 원문 정리", () => {
 describe("Alpha Vantage 기관 보유 정리", () => {
   const h = parseHoldings(holdingsBody)!;
 
-  it("요약 수치를 숫자로 바꿔요 (퍼센트는 퍼센트 숫자)", () => {
+  it("요약 수치를 숫자로 바꾼다 (퍼센트는 퍼센트 숫자)", () => {
     expect(h.totals).toEqual({
       totalInstitutionalHolders: 3939,
       totalInstitutionalShares: 698_121_138,
@@ -557,7 +557,7 @@ describe("Alpha Vantage 기관 보유 정리", () => {
     });
   });
 
-  it("보유량 상위 10곳을 주고, 보고가 끊긴 지 오래된 기관은 빼요", () => {
+  it("보유량 상위 10곳을 주고, 보고가 끊긴 지 오래된 기관은 뺀다", () => {
     expect(h.asOf).toBe("2026-09-30");
     expect(h.top).toHaveLength(10);
     expect(h.top.map((x) => x.holder)).toEqual([
@@ -575,7 +575,7 @@ describe("Alpha Vantage 기관 보유 정리", () => {
     expect(h.top[0]).toEqual({ holder: "BLACKROCK", shares: 75_972_691, value: null, changeShares: -790_790, changePct: -1.03 });
   });
 
-  it("한 분기 늦은 보고는 남기고, 새로 산 기관의 변화율(n/a)은 null 이에요", () => {
+  it("한 분기 늦은 보고는 남기고, 새로 산 기관의 변화율(n/a)은 null 이다", () => {
     const keep = ["VANGUARD GROUP INC", "NORGES BANK", "TCTC HOLDINGS", "ACHMEA INVESTMENT MANAGEMENT B.V.", "1015 CAPITAL PARTNERS"];
     const small = parseHoldings({ ...holdingsBody, holdings: holdingsBody.holdings.filter((x) => keep.includes(x.holder_name)) })!;
     expect(small.asOf).toBe("2026-09-30");
@@ -583,10 +583,10 @@ describe("Alpha Vantage 기관 보유 정리", () => {
       { holder: "NORGES BANK", shares: 8_416_339, value: null, changeShares: 157_236, changePct: 1.9 },
       { holder: "TCTC HOLDINGS", shares: 353_804, value: null, changeShares: 0, changePct: 0 },
       { holder: "ACHMEA INVESTMENT MANAGEMENT B.V.", shares: 200_108, value: null, changeShares: 200_108, changePct: null },
-    ]); // 다 판 기관(0주)과 2025년 말 뒤로 보고가 없는 기관은 없어요
+    ]); // 다 판 기관(0주)과 2025년 말 뒤로 보고가 없는 기관은 없다
   });
 
-  it("순서가 섞여 와도 보유량 순으로 맞추고, 없는 값은 null 로 둬요", () => {
+  it("순서가 섞여 와도 보유량 순으로 맞추고, 없는 값은 null 로 둔다", () => {
     const odd = parseHoldings({
       symbol: "X",
       cik: "0000051143",
@@ -608,11 +608,11 @@ describe("Alpha Vantage 기관 보유 정리", () => {
     ]);
   });
 
-  it("자료가 없거나 이상한 입력이면 null 을 줘요", () => {
+  it("자료가 없거나 이상한 입력이면 null 을 준다", () => {
     for (const body of [null, undefined, "text", 3, [], {}, { symbol: "ZZZZ" }, { symbol: "ZZZZ", holdings: [] }, { holdings: "None" }, { Information: PREMIUM }]) {
       expect(parseHoldings(body)).toBeNull();
     }
-    // 요약 수치만 있어도 돌려줘요
+    // 요약 수치만 있어도 돌려준다
     expect(parseHoldings({ symbol: "X", total_institutional_holders: "12", holdings: [] })).toEqual({
       asOf: null,
       totals: { totalInstitutionalHolders: 12 },
@@ -624,10 +624,10 @@ describe("Alpha Vantage 기관 보유 정리", () => {
 describe("시도할 분기 고르기", () => {
   const at = (day: string) => new Date(`${day}T12:00:00Z`);
 
-  it("끝난 지 10일이 지난 가장 최근 분기부터 3개를 줘요", () => {
+  it("끝난 지 10일이 지난 가장 최근 분기부터 3개를 준다", () => {
     expect(candidateQuarters(NOW)).toEqual(["2026Q3", "2026Q2", "2026Q1"]);
     expect(candidateQuarters(NOW, null)).toEqual(["2026Q3", "2026Q2", "2026Q1"]);
-    // 분기 말 앞뒤: 4분기가 끝난 직후에는 아직 3분기부터예요
+    // 분기 말 앞뒤: 4분기가 끝난 직후에는 아직 3분기부터다
     expect(candidateQuarters(at("2026-12-31"))).toEqual(["2026Q3", "2026Q2", "2026Q1"]);
     expect(candidateQuarters(at("2027-01-01"))).toEqual(["2026Q3", "2026Q2", "2026Q1"]);
     expect(candidateQuarters(at("2027-01-09"))).toEqual(["2026Q3", "2026Q2", "2026Q1"]);
@@ -640,31 +640,31 @@ describe("시도할 분기 고르기", () => {
     expect(candidateQuarters(at("2026-10-09"))).toEqual(["2026Q2", "2026Q1", "2025Q4"]);
   });
 
-  it("가장 최근에 실적이 나온 분기를 알면 그 분기부터 시작해요", () => {
-    // 4분기가 끝났지만 아직 3분기까지만 발표됐으면, 없는 4분기 원문을 묻지 않아요.
+  it("가장 최근에 실적이 나온 분기를 알면 그 분기부터 시작한다", () => {
+    // 4분기가 끝났지만 아직 3분기까지만 발표됐으면, 없는 4분기 원문을 묻지 않는다.
     expect(candidateQuarters(at("2027-01-20"), "2026-09-30")).toEqual(["2026Q3", "2026Q2", "2026Q1"]);
     // 4분기 실적이 나오면 4분기부터
     expect(candidateQuarters(at("2027-01-28"), "2026-12-31")).toEqual(["2026Q4", "2026Q3", "2026Q2"]);
     // 아직 10일이 안 지났어도 발표됐다고 하면 그 분기부터
     expect(candidateQuarters(at("2027-01-05"), "2026-12-31")).toEqual(["2026Q4", "2026Q3", "2026Q2"]);
-    // 52·53주 결산이라 분기 말이 달 말과 며칠 어긋나도 같은 분기로 봐요
+    // 52·53주 결산이라 분기 말이 달 말과 며칠 어긋나도 같은 분기로 본다
     expect(candidateQuarters(NOW, "2026-09-26")).toEqual(["2026Q3", "2026Q2", "2026Q1"]);
     expect(candidateQuarters(at("2027-02-01"), "2027-01-02")).toEqual(["2026Q4", "2026Q3", "2026Q2"]);
     expect(candidateQuarters(at("2026-07-20"), "2026-06-13")).toEqual(["2026Q2", "2026Q1", "2025Q4"]);
   });
 
-  it("그 정보가 낡았으면 달력 기준으로 골라요", () => {
-    // 4분기가 끝난 지 60일이 넘었는데 3분기까지만 발표됐다고 하면 믿지 않아요
+  it("그 정보가 낡았으면 달력 기준으로 고른다", () => {
+    // 4분기가 끝난 지 60일이 넘었는데 3분기까지만 발표됐다고 하면 믿지 않는다
     expect(candidateQuarters(at("2027-02-28"), "2026-09-30")).toEqual(["2026Q3", "2026Q2", "2026Q1"]);
     expect(candidateQuarters(at("2027-03-01"), "2026-09-30")).toEqual(["2026Q4", "2026Q3", "2026Q2"]);
-    // 두 분기 넘게 뒤처진 정보, 앞날의 날짜, 날짜가 아닌 값은 넘겨요
+    // 두 분기 넘게 뒤처진 정보, 앞날의 날짜, 날짜가 아닌 값은 넘긴다
     expect(candidateQuarters(NOW, "2026-03-31")).toEqual(["2026Q3", "2026Q2", "2026Q1"]);
     expect(candidateQuarters(NOW, "2026-12-31")).toEqual(["2026Q3", "2026Q2", "2026Q1"]);
     expect(candidateQuarters(NOW, "soon")).toEqual(["2026Q3", "2026Q2", "2026Q1"]);
     expect(candidateQuarters(NOW, "2026-02-31")).toEqual(["2026Q3", "2026Q2", "2026Q1"]);
   });
 
-  it("12월 결산이 아닌 회사는 회계연도 말일을 받아 회계 분기 이름으로 바꿔요", () => {
+  it("12월 결산이 아닌 회사는 회계연도 말일을 받아 회계 분기 이름으로 바꾼다", () => {
     // 애플(9월 결산): 2026-09-26 에 끝난 분기는 회계 2026년 4분기
     expect(candidateQuarters(NOW, "2026-09-26", "2026-09-26")).toEqual(["2026Q4", "2026Q3", "2026Q2"]);
     expect(candidateQuarters(at("2027-02-05"), "2026-12-26", "2025-09-27")).toEqual(["2027Q1", "2026Q4", "2026Q3"]);
@@ -678,19 +678,19 @@ describe("시도할 분기 고르기", () => {
     // 발표 정보가 없으면 회계 달력으로, 끝난 지 10일이 지난 분기부터
     expect(candidateQuarters(NOW, null, "2027-01-31")).toEqual(["2027Q3", "2027Q2", "2027Q1"]);
     expect(candidateQuarters(at("2026-11-05"), null, "2027-01-31")).toEqual(["2027Q2", "2027Q1", "2026Q4"]);
-    // 12월 결산이면 넘기지 않았을 때와 같아요
+    // 12월 결산이면 넘기지 않았을 때와 같다
     expect(candidateQuarters(NOW, "2026-09-30", "2025-12-31")).toEqual(["2026Q3", "2026Q2", "2026Q1"]);
     expect(candidateQuarters(NOW, "2026-09-30", "not a date")).toEqual(["2026Q3", "2026Q2", "2026Q1"]);
   });
 
-  it("분기 말일이 회계 달력과 맞지 않으면 분기 이름을 알 수 없어서 빈 목록을 줘요", () => {
-    // 회계연도 말일 없이 10월·11월·1월에 끝나는 분기: 12월 결산이 아닌 게 분명해요
+  it("분기 말일이 회계 달력과 맞지 않으면 분기 이름을 알 수 없어서 빈 목록을 준다", () => {
+    // 회계연도 말일 없이 10월·11월·1월에 끝나는 분기: 12월 결산이 아닌 게 분명하다
     expect(candidateQuarters(NOW, "2026-10-25")).toEqual([]);
     expect(candidateQuarters(NOW, "2026-10-31")).toEqual([]);
     expect(candidateQuarters(NOW, "2026-11-30")).toEqual([]);
     expect(candidateQuarters(at("2027-03-01"), "2027-01-31")).toEqual([]);
     expect(candidateQuarters(at("2026-10-10"), "2026-08-31")).toEqual([]);
-    // 넘겨준 회계 달력과 맞지 않아도 마찬가지예요
+    // 넘겨준 회계 달력과 맞지 않아도 마찬가지다
     expect(candidateQuarters(NOW, "2026-09-30", "2027-01-31")).toEqual([]);
     // 기준일이 날짜가 아니면 빈 목록
     expect(candidateQuarters(new Date(Number.NaN))).toEqual([]);
@@ -700,7 +700,7 @@ describe("시도할 분기 고르기", () => {
 // ── 클라이언트 ──────────────────────────────────────────
 
 describe("Alpha Vantage 클라이언트: 캐시", () => {
-  it("7일 안에는 받아 둔 추정치를 쓰고 다시 요청하지 않아요", async () => {
+  it("7일 안에는 받아 둔 추정치를 쓰고 다시 요청하지 않는다", async () => {
     const { av, make, requests, cacheDir } = await setup();
     const first = await av.earningsEstimates("IBM", NOW);
     expect(first?.periods).toHaveLength(4);
@@ -711,7 +711,7 @@ describe("Alpha Vantage 클라이언트: 캐시", () => {
     expect(`${requests[0]!.origin}${requests[0]!.pathname}`).toBe("https://www.alphavantage.co/query");
 
     expect(await av.earningsEstimates("IBM", after(1))).toEqual(first);
-    // 프로그램을 다시 켜도 디스크의 캐시를 읽어요
+    // 프로그램을 다시 켜도 디스크의 캐시를 읽는다
     expect(await make().earningsEstimates("ibm", after(6.9))).toEqual(first);
     expect(requests).toHaveLength(1);
 
@@ -719,13 +719,13 @@ describe("Alpha Vantage 클라이언트: 캐시", () => {
     expect(saved.savedAt).toBe(NOW.toISOString());
     expect(saved.symbol).toBe("IBM");
 
-    // 7일이 지나면 새로 받아요 (asOf 가 새 날짜로 바뀌어요)
+    // 7일이 지나면 새로 받는다 (asOf 가 새 날짜로 바뀐다)
     const later = await av.earningsEstimates("IBM", after(7));
     expect(requests).toHaveLength(2);
     expect(later?.asOf).toBe("2026-12-15");
   });
 
-  it("기관 보유는 30일 동안 다시 묻지 않아요", async () => {
+  it("기관 보유는 30일 동안 다시 묻지 않는다", async () => {
     const { av, requests, cacheDir } = await setup();
     const first = await av.institutionalHoldings("IBM", NOW);
     expect(first?.top).toHaveLength(10);
@@ -737,7 +737,7 @@ describe("Alpha Vantage 클라이언트: 캐시", () => {
     expect(fn(requests[1])).toBe("INSTITUTIONAL_HOLDINGS");
   });
 
-  it("자료가 없다는 답도 3일 동안 기억해요", async () => {
+  it("자료가 없다는 답도 3일 동안 기억한다", async () => {
     const { av, requests } = await setup(() => json({}));
     expect(await av.earningsEstimates("ANT", NOW)).toBeNull();
     expect(await av.institutionalHoldings("ANT", NOW)).toBeNull();
@@ -748,7 +748,7 @@ describe("Alpha Vantage 클라이언트: 캐시", () => {
     expect(requests).toHaveLength(3);
   });
 
-  it("클래스가 나뉜 주식은 BRK-B 처럼 하이픈으로 물어보고, 캐시 파일 이름도 그렇게 써요", async () => {
+  it("클래스가 나뉜 주식은 BRK-B 처럼 하이픈으로 물어보고, 캐시 파일 이름도 그렇게 쓴다", async () => {
     const { av, requests, cacheDir } = await setup();
     await av.earningsEstimates("BRK.B", NOW);
     expect(requests[0]!.searchParams.get("symbol")).toBe("BRK-B");
@@ -760,7 +760,7 @@ describe("Alpha Vantage 클라이언트: 캐시", () => {
     expect(existsSync(join(cacheDir, "av-transcript-BRK-B-2026Q2.json"))).toBe(true);
   });
 
-  it("종목 심볼이 이상하면 요청을 보내지 않아요", async () => {
+  it("종목 심볼이 이상하면 요청을 보내지 않는다", async () => {
     const { av, requests } = await setup();
     for (const symbol of ["", "  ", "../../etc/passwd", "A B", "IBM&apikey=x"]) {
       expect((await failure(av.earningsEstimates(symbol, NOW))).kind).toBe("bad-request");
@@ -769,7 +769,7 @@ describe("Alpha Vantage 클라이언트: 캐시", () => {
     expect(requests).toHaveLength(0);
   });
 
-  it("깨진 캐시 파일은 없는 것으로 보고 새로 받아요", async () => {
+  it("깨진 캐시 파일은 없는 것으로 보고 새로 받는다", async () => {
     const { av, requests, cacheDir } = await setup();
     await writeFile(join(cacheDir, "av-estimates-IBM.json"), "{ not json");
     await writeFile(join(cacheDir, "av-holdings-IBM.json"), JSON.stringify({ savedAt: NOW.toISOString(), symbol: "IBM", data: { wrong: true } }));
@@ -778,39 +778,39 @@ describe("Alpha Vantage 클라이언트: 캐시", () => {
     expect(requests).toHaveLength(2);
   });
 
-  it("받은 시각이 지금보다 미래인 캐시는 믿지 않고 새로 받아요", async () => {
+  it("받은 시각이 지금보다 미래인 캐시는 믿지 않고 새로 받는다", async () => {
     const { av, requests, state } = await setup();
     await av.earningsEstimates("IBM", after(10)); // 시계가 열흘 앞서 있을 때 저장된 캐시
     const fresh = await av.earningsEstimates("IBM", NOW);
     expect(requests).toHaveLength(2);
     expect(fresh?.asOf).toBe("2026-12-08");
-    // 새로 받지 못할 때는 그 캐시라도 써요
+    // 새로 받지 못할 때는 그 캐시라도 쓴다
     await av.institutionalHoldings("IBM", after(10));
     state.handler = () => new Response("", { status: 500 });
     expect((await av.institutionalHoldings("IBM", NOW))?.top).toHaveLength(10);
     expect(requests).toHaveLength(4);
   });
 
-  it("같은 자료를 동시에 불러도 한 번만 요청해요", async () => {
+  it("같은 자료를 동시에 불러도 한 번만 요청한다", async () => {
     const { av, requests } = await setup();
     const [a, b] = await Promise.all([av.earningsEstimates("IBM", NOW), av.earningsEstimates("IBM", NOW)]);
     expect(a).toEqual(b);
     expect(requests).toHaveLength(1);
   });
 
-  it("앞 응답을 다 받은 때부터 2초를 띄워요", async () => {
+  it("앞 응답을 다 받은 때부터 2초를 띄운다", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(NOW);
     const { av, waits, requests, state } = await setup();
     await av.earningsEstimates("IBM", NOW);
-    expect(waits).toEqual([]); // 첫 요청은 바로 보내요
+    expect(waits).toEqual([]); // 첫 요청은 바로 보낸다
     await av.institutionalHoldings("IBM", NOW);
     expect(waits).toEqual([2_000]);
-    // 0.5초가 지난 뒤면 남은 1.5초만 기다려요
+    // 0.5초가 지난 뒤면 남은 1.5초만 기다린다
     vi.setSystemTime(Date.now() + 500);
     await av.earningsEstimates("INTC", NOW);
     expect(waits).toEqual([2_000, 1_500]);
-    // 응답이 3초 걸렸으면, 보낸 때가 아니라 다 받은 때부터 2초를 다시 기다려요
+    // 응답이 3초 걸렸으면, 보낸 때가 아니라 다 받은 때부터 2초를 다시 기다린다
     const slow = state.handler;
     state.handler = (url, n) => {
       vi.setSystemTime(Date.now() + 3_000);
@@ -821,7 +821,7 @@ describe("Alpha Vantage 클라이언트: 캐시", () => {
     state.handler = slow;
     await av.earningsEstimates("MSFT", NOW);
     expect(waits).toEqual([2_000, 1_500, 2_000]);
-    // 충분히 지났으면 기다리지 않아요. 캐시에서 꺼낼 때도 기다리지 않아요.
+    // 충분히 지났으면 기다리지 않는다. 캐시에서 꺼낼 때도 기다리지 않는다.
     vi.setSystemTime(Date.now() + 5_000);
     await av.earningsEstimates("AAPL", NOW);
     await av.earningsEstimates("IBM", NOW);
@@ -831,7 +831,7 @@ describe("Alpha Vantage 클라이언트: 캐시", () => {
 });
 
 describe("Alpha Vantage 클라이언트: 실적 설명회 원문", () => {
-  it("최신 분기부터 묻고, 아직 없는 분기는 3일 동안 다시 묻지 않아요", async () => {
+  it("최신 분기부터 묻고, 아직 없는 분기는 3일 동안 다시 묻지 않는다", async () => {
     const { av, requests, state, cacheDir } = await setup();
     const quarters = ["2026Q3", "2026Q2"];
     const first = await av.latestTranscript("IBM", quarters, NOW);
@@ -842,16 +842,16 @@ describe("Alpha Vantage 클라이언트: 실적 설명회 원문", () => {
     expect(existsSync(join(cacheDir, "av-transcript-IBM-2026Q3.json"))).toBe(true);
     expect(existsSync(join(cacheDir, "av-transcript-IBM-2026Q2.json"))).toBe(true);
 
-    // 3일 안: 아무것도 묻지 않아요
+    // 3일 안: 아무것도 묻지 않는다
     expect(await av.latestTranscript("IBM", quarters, after(1))).toEqual(first);
     expect(await av.latestTranscript("IBM", quarters, after(2.9))).toEqual(first);
     expect(requests).toHaveLength(2);
 
-    // 3일 뒤: 없던 분기만 다시 물어요 (찾아 둔 분기는 다시 받지 않아요)
+    // 3일 뒤: 없던 분기만 다시 묻는다 (찾아 둔 분기는 다시 받지 않는다)
     expect(await av.latestTranscript("IBM", quarters, after(3))).toEqual(first);
     expect(requests.map((r) => r.searchParams.get("quarter"))).toEqual(["2026Q3", "2026Q2", "2026Q3"]);
 
-    // 새 분기 원문이 올라오면 그걸 돌려주고, 그 뒤로는 영구 캐시예요
+    // 새 분기 원문이 올라오면 그걸 돌려주고, 그 뒤로는 영구 캐시다
     state.handler = (url) => json(transcriptBody(url.searchParams.get("quarter") ?? "", "Welcome to the third quarter call."));
     expect(await av.latestTranscript("IBM", quarters, after(4))).toEqual(first); // 아직 '없음'을 기억하는 중
     const newer = await av.latestTranscript("IBM", quarters, after(6));
@@ -862,7 +862,7 @@ describe("Alpha Vantage 클라이언트: 실적 설명회 원문", () => {
     expect(requests).toHaveLength(4);
   });
 
-  it("어느 분기에도 원문이 없으면 null 이고, 3일 동안 다시 묻지 않아요", async () => {
+  it("어느 분기에도 원문이 없으면 null 이고, 3일 동안 다시 묻지 않는다", async () => {
     const { av, requests } = await setup((url) => json(noTranscript(url.searchParams.get("quarter") ?? "")));
     const quarters = candidateQuarters(NOW);
     expect(await av.latestTranscript("BRK.B", quarters, NOW)).toBeNull();
@@ -871,17 +871,17 @@ describe("Alpha Vantage 클라이언트: 실적 설명회 원문", () => {
     expect(requests).toHaveLength(3);
   });
 
-  it("후보가 없거나 분기 표기가 아니면 묻지 않아요", async () => {
+  it("후보가 없거나 분기 표기가 아니면 묻지 않는다", async () => {
     const { av, requests } = await setup();
     expect(await av.latestTranscript("IBM", [], NOW)).toBeNull();
     expect(await av.latestTranscript("IBM", ["2026", "Q3", "2026Q5", "latest"], NOW)).toBeNull();
     expect(requests).toHaveLength(0);
-    // 겹치는 후보는 한 번만, 소문자도 받아요
+    // 겹치는 후보는 한 번만, 소문자도 받는다
     await av.latestTranscript("IBM", ["2026q3", "2026Q3", " 2026Q2 "], NOW);
     expect(requests.map((r) => r.searchParams.get("quarter"))).toEqual(["2026Q3", "2026Q2"]);
   });
 
-  it("원문 전체를 저장해 두고, 돌려줄 때 maxChars 에 맞춰 발언 단위로 잘라요", async () => {
+  it("원문 전체를 저장해 두고, 돌려줄 때 maxChars 에 맞춰 발언 단위로 자른다", async () => {
     const long = {
       symbol: "IBM",
       quarter: "2026Q2",
@@ -892,7 +892,7 @@ describe("Alpha Vantage 클라이언트: 실적 설명회 원문", () => {
       ],
     };
     const { av, requests } = await setup(() => json(long));
-    // 기본 한도는 45,000자: 셋째 발언을 넣으면 46,000자라 둘째까지만 담아요
+    // 기본 한도는 45,000자: 셋째 발언을 넣으면 46,000자라 둘째까지만 담는다
     const byDefault = await av.latestTranscript("IBM", ["2026Q2"], NOW);
     expect(byDefault).toMatchObject({ truncated: true, totalChars: 46_000 });
     expect(byDefault?.turns.map((t) => t.speaker)).toEqual(["A", "B"]);
@@ -904,7 +904,7 @@ describe("Alpha Vantage 클라이언트: 실적 설명회 원문", () => {
     expect(requests).toHaveLength(1);
   });
 
-  it("다시 묻지 못할 때 예전에 '없음'이라고 들은 분기뿐이면 null, 한 번도 묻지 못한 분기가 있으면 던져요", async () => {
+  it("다시 묻지 못할 때 예전에 '없음'이라고 들은 분기뿐이면 null, 한 번도 묻지 못한 분기가 있으면 던진다", async () => {
     const { av, requests, state } = await setup((url) => json(noTranscript(url.searchParams.get("quarter") ?? "")));
     const quarters = ["2026Q3", "2026Q2", "2026Q1"];
     expect(await av.latestTranscript("BRK.B", quarters, NOW)).toBeNull();
@@ -912,16 +912,16 @@ describe("Alpha Vantage 클라이언트: 실적 설명회 원문", () => {
     state.handler = () => {
       throw new TypeError("fetch failed");
     };
-    // 5일 뒤: '없음' 기록이 낡아서 다시 물어보지만 연결이 안 돼요. 한 번만 시도하고, 예전 답(없음)을 그대로 써요.
+    // 5일 뒤: '없음' 기록이 낡아서 다시 물어보지만 연결이 안 된다. 한 번만 시도하고, 예전 답(없음)을 그대로 쓴다.
     expect(await av.latestTranscript("BRK.B", quarters, after(5))).toBeNull();
     expect(requests).toHaveLength(4);
-    // 새 후보(2026Q4)는 물어본 적이 없어서 '없다'고 할 수 없어요
+    // 새 후보(2026Q4)는 물어본 적이 없어서 '없다'고 할 수 없다
     const err = await failure(av.latestTranscript("BRK.B", ["2026Q4", ...quarters], after(5)));
     expect(err.kind).toBe("http");
     expect(requests).toHaveLength(5);
   });
 
-  it('없는 분기를 "Error Message" 로 답해도 그 앞 분기를 이어서 물어봐요', async () => {
+  it('없는 분기를 "Error Message" 로 답해도 그 앞 분기를 이어서 묻는다', async () => {
     const { av, requests } = await setup((url) => {
       const quarter = url.searchParams.get("quarter") ?? "";
       return json(quarter === "2026Q2" ? transcriptBody(quarter) : { "Error Message": INVALID_CALL.replace("EARNINGS_ESTIMATES", "EARNINGS_CALL_TRANSCRIPT") });
@@ -930,17 +930,17 @@ describe("Alpha Vantage 클라이언트: 실적 설명회 원문", () => {
     const t = await av.latestTranscript("IBM", quarters, NOW);
     expect(t?.quarter).toBe("2026Q2");
     expect(requests.map((r) => r.searchParams.get("quarter"))).toEqual(["2026Q3", "2026Q2"]);
-    // 거절당한 분기도 '없음'으로 3일 동안 기억해요
+    // 거절당한 분기도 '없음'으로 3일 동안 기억한다
     expect((await av.latestTranscript("IBM", quarters, after(2)))?.quarter).toBe("2026Q2");
     expect(requests).toHaveLength(2);
     await av.latestTranscript("IBM", quarters, after(3));
     expect(requests.map((r) => r.searchParams.get("quarter"))).toEqual(["2026Q3", "2026Q2", "2026Q3"]);
-    // 모든 후보가 그렇게 거절되면 원문이 없는 종목으로 봐요
+    // 모든 후보가 그렇게 거절되면 원문이 없는 종목으로 본다
     expect(await av.latestTranscript("BRK.B", ["2026Q3", "2026Q1"], NOW)).toBeNull();
     expect(requests).toHaveLength(5);
   });
 
-  it("무슨 뜻인지 모르는 안내문은 '없음'으로 넘기지 않고 던져요", async () => {
+  it("무슨 뜻인지 모르는 안내문은 '없음'으로 넘기지 않고 던진다", async () => {
     const { av, requests } = await setup(() => json({ Information: "Something we have never seen before." }));
     const err = await failure(av.latestTranscript("IBM", ["2026Q3", "2026Q2"], NOW));
     expect(err.kind).toBe("bad-request");
@@ -948,7 +948,7 @@ describe("Alpha Vantage 클라이언트: 실적 설명회 원문", () => {
     expect(requests).toHaveLength(1);
   });
 
-  it("새 분기를 묻다가 실패하면 받아 둔 예전 분기 원문을 돌려줘요", async () => {
+  it("새 분기를 묻다가 실패하면 받아 둔 예전 분기 원문을 돌려준다", async () => {
     const { av, requests, state } = await setup();
     await av.latestTranscript("IBM", ["2026Q2"], NOW);
     expect(requests).toHaveLength(1);
@@ -958,7 +958,7 @@ describe("Alpha Vantage 클라이언트: 실적 설명회 원문", () => {
     const t = await av.latestTranscript("IBM", ["2026Q3", "2026Q2"], after(1));
     expect(t?.quarter).toBe("2026Q2");
     expect(requests).toHaveLength(2);
-    // 받아 둔 게 없으면 던져요. 한 번 실패한 뒤에는 나머지 후보를 더 묻지 않아요.
+    // 받아 둔 게 없으면 던진다. 한 번 실패한 뒤에는 나머지 후보를 더 묻지 않는다.
     const err = await failure(av.latestTranscript("AAPL", ["2026Q3", "2026Q2", "2026Q1"], after(1)));
     expect(err.kind).toBe("http");
     expect(requests).toHaveLength(3);
@@ -966,7 +966,7 @@ describe("Alpha Vantage 클라이언트: 실적 설명회 원문", () => {
 });
 
 describe("Alpha Vantage 클라이언트: 하루 예산", () => {
-  it("예산만큼만 요청하고, 다 쓰면 fetch 를 부르지 않아요", async () => {
+  it("예산만큼만 요청하고, 다 쓰면 fetch 를 부르지 않는다", async () => {
     const { av, make, requests, cacheDir } = await setup(demo, { dailyBudget: 3 });
     expect(await av.remainingToday(NOW)).toBe(3);
     await av.earningsEstimates("IBM", NOW);
@@ -976,15 +976,15 @@ describe("Alpha Vantage 클라이언트: 하루 예산", () => {
     expect(await av.remainingToday(NOW)).toBe(0);
     expect(JSON.parse(await readFile(join(cacheDir, "alphavantage-usage.json"), "utf8"))).toEqual({ date: "2026-12-08", count: 3 });
 
-    // 예산을 다 쓰면: 받아 둔 게 없는 자료는 daily-limit 로 던져요
+    // 예산을 다 쓰면: 받아 둔 게 없는 자료는 daily-limit 로 던진다
     const err = await failure(av.earningsEstimates("HOOD", NOW));
     expect(err.kind).toBe("daily-limit");
     expect(err.message).toContain("3번");
     expect((await failure(av.institutionalHoldings("HOOD", NOW))).kind).toBe("daily-limit");
     expect((await failure(av.latestTranscript("HOOD", ["2026Q3", "2026Q2"], NOW))).kind).toBe("daily-limit");
-    // 받아 둔 자료는 그대로 줘요
+    // 받아 둔 자료는 그대로 준다
     expect((await av.earningsEstimates("IBM", NOW))?.periods).toHaveLength(4);
-    // 프로그램을 다시 켜도 사용량은 디스크에 남아 있어요
+    // 프로그램을 다시 켜도 사용량은 디스크에 남아 있다
     expect(await make().remainingToday(NOW)).toBe(0);
     expect((await failure(make().earningsEstimates("RBLX", NOW))).kind).toBe("daily-limit");
     expect(requests).toHaveLength(3);
@@ -996,43 +996,43 @@ describe("Alpha Vantage 클라이언트: 하루 예산", () => {
     expect(await av.remainingToday(after(1))).toBe(2);
   });
 
-  it("예산을 다 썼을 때 기한이 지난 캐시가 있으면 그걸 돌려줘요", async () => {
+  it("예산을 다 썼을 때 기한이 지난 캐시가 있으면 그걸 돌려준다", async () => {
     const { av, requests } = await setup(demo, { dailyBudget: 2 });
     const old = await av.earningsEstimates("IBM", NOW);
     const oldHoldings = await av.institutionalHoldings("IBM", NOW);
     await av.latestTranscript("IBM", ["2026Q2"], after(1));
     expect(requests).toHaveLength(3);
 
-    // 40일 뒤, 다른 종목에 예산을 다 써요
+    // 40일 뒤, 다른 종목에 예산을 다 쓴다
     const day = after(40);
     await av.earningsEstimates("INTC", day);
     await av.earningsEstimates("HOOD", day);
     expect(await av.remainingToday(day)).toBe(0);
     expect(requests).toHaveLength(5);
 
-    // 추정치(7일)·기관 보유(30일) 모두 기한이 지났지만, 새로 못 받으니 예전 것을 줘요
+    // 추정치(7일)·기관 보유(30일) 모두 기한이 지났지만, 새로 못 받으니 예전 것을 준다
     const stale = await av.earningsEstimates("IBM", day);
     expect(stale?.asOf).toBe("2026-12-08");
     expect(stale).toEqual(old);
     expect(await av.institutionalHoldings("IBM", day)).toEqual(oldHoldings);
-    // 새 분기 원문은 못 묻지만 받아 둔 분기를 줘요
+    // 새 분기 원문은 못 묻지만 받아 둔 분기를 준다
     expect((await av.latestTranscript("IBM", ["2026Q4", "2026Q3", "2026Q2"], day))?.quarter).toBe("2026Q2");
     expect(requests).toHaveLength(5);
   });
 
-  it("오래된 추정치를 돌려줄 때는 그사이 지나간 기간을 빼요", async () => {
+  it("오래된 추정치를 돌려줄 때는 그사이 지나간 기간을 뺀다", async () => {
     const { av, state } = await setup();
     await av.earningsEstimates("IBM", NOW);
     state.handler = () => new Response("", { status: 503 });
-    // 200일 뒤(2027-06-26): 2026-12-31 에 끝난 기간은 이미 발표됐을 테니 빼요
+    // 200일 뒤(2027-06-26): 2026-12-31 에 끝난 기간은 이미 발표됐을 테니 뺀다
     const stale = await av.earningsEstimates("IBM", after(200));
     expect(stale?.asOf).toBe("2026-12-08");
     expect(stale?.periods.map((p) => p.date)).toEqual(["2027-03-31", "2027-12-31"]);
-    // 남는 기간이 하나도 없으면 쓸 수 없는 캐시라 오류를 그대로 던져요
+    // 남는 기간이 하나도 없으면 쓸 수 없는 캐시라 오류를 그대로 던진다
     expect((await failure(av.earningsEstimates("IBM", after(900)))).kind).toBe("http");
   });
 
-  it("서버가 하루 한도에 걸렸다고 하면 오늘은 더 보내지 않아요", async () => {
+  it("서버가 하루 한도에 걸렸다고 하면 오늘은 더 보내지 않는다", async () => {
     const { av, make, requests } = await setup(() => json({ Information: DAILY_LIMIT }));
     const err = await failure(av.earningsEstimates("IBM", NOW));
     expect(err.kind).toBe("daily-limit");
@@ -1044,7 +1044,7 @@ describe("Alpha Vantage 클라이언트: 하루 예산", () => {
     expect(await av.remainingToday(after(1))).toBe(22);
   });
 
-  it("사용량 기록이 깨져 있으면 오늘은 보내지 않고, 다음 날부터 다시 세요", async () => {
+  it("사용량 기록이 깨져 있으면 오늘은 보내지 않고, 다음 날부터 다시 센다", async () => {
     const { av, requests, cacheDir } = await setup();
     await writeFile(join(cacheDir, "alphavantage-usage.json"), "{ broken");
     expect(await av.remainingToday(NOW)).toBe(0);
@@ -1058,7 +1058,7 @@ describe("Alpha Vantage 클라이언트: 하루 예산", () => {
     expect(await av.remainingToday(after(2))).toBe(0);
   });
 
-  it("기본 예산은 하루 22번이에요", async () => {
+  it("기본 예산은 하루 22번이다", async () => {
     const { av } = await setup();
     expect(await av.remainingToday(NOW)).toBe(22);
     await av.earningsEstimates("IBM", NOW);
@@ -1067,54 +1067,54 @@ describe("Alpha Vantage 클라이언트: 하루 예산", () => {
 });
 
 describe("Alpha Vantage 클라이언트: 실패 구분", () => {
-  it("유료 전용 자료는 premium 으로 던지고, 이번 실행 동안 그 자료는 다시 묻지 않아요", async () => {
+  it("유료 전용 자료는 premium 으로 던지고, 이번 실행 동안 그 자료는 다시 묻지 않는다", async () => {
     const { av, make, requests } = await setup((url) => (fn(url) === "INSTITUTIONAL_HOLDINGS" ? json({ Information: PREMIUM }) : demo(url, 0)));
     const err = await failure(av.institutionalHoldings("IBM", NOW));
     expect(err.kind).toBe("premium");
     expect(err.message).toContain("유료 요금제");
     expect((await failure(av.institutionalHoldings("INTC", NOW))).kind).toBe("premium");
     expect(requests).toHaveLength(1);
-    // 다른 자료는 계속 받아요
+    // 다른 자료는 계속 받는다
     expect((await av.earningsEstimates("IBM", NOW))?.periods).toHaveLength(4);
     expect(requests).toHaveLength(2);
-    // 유료 전용이라는 답은 하루 한도와 달라서 예산을 막지 않아요
+    // 유료 전용이라는 답은 하루 한도와 달라서 예산을 막지 않는다
     expect(await av.remainingToday(NOW)).toBe(20);
-    // 다음 실행(새 클라이언트)에서는 한 번 다시 물어봐요
+    // 다음 실행(새 클라이언트)에서는 한 번 다시 묻는다
     expect((await failure(make().institutionalHoldings("IBM", NOW))).kind).toBe("premium");
     expect(requests).toHaveLength(3);
   });
 
-  it("요청이 너무 잦다는 답은 15초 쉬고 한 번만 다시 보내고, 또 거절되면 rate-limit 로 던져요", async () => {
+  it("요청이 너무 잦다는 답을 받으면 15초 쉬고 한 번만 다시 보내고, 또 거절되면 rate-limit 로 던진다", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(NOW);
     const replies: unknown[] = [{ Note: OLD_NOTE }, { Information: BURST }, estimatesBody];
     const { av, requests, waits } = await setup((_url, n) => (n === 3 ? new Response("", { status: 429 }) : json(replies[n > 3 ? 2 : n - 1])));
-    // 분당 한도 안내문(Note) → 15초 쉬고 다시 → 초당 한도 안내문. 두 번 다 거절이라 던져요.
-    // 초당 한도 안내문에는 premium·per day 라는 말도 들어 있지만 rate-limit 이에요
+    // 분당 한도 안내문(Note) → 15초 쉬고 다시 → 초당 한도 안내문. 두 번 다 거절이라 던진다.
+    // 초당 한도 안내문에는 premium·per day 라는 말도 들어 있지만 rate-limit 이다
     const note = await failure(av.earningsEstimates("IBM", NOW));
     expect(note.kind).toBe("rate-limit");
     expect(note.message).toContain("너무 잦다고");
     expect(requests).toHaveLength(2);
-    // HTTP 429 → 15초 쉬고 다시 → 이번엔 받아요
+    // HTTP 429 → 15초 쉬고 다시 → 이번엔 받는다
     expect((await av.earningsEstimates("IBM", NOW))?.periods).toHaveLength(4);
     expect(requests).toHaveLength(4);
-    // 하루 한도로 잘못 알고 예산을 막지 않아요. 다시 보낸 것도 한 번으로 쳐요.
+    // 하루 한도로 잘못 알고 예산을 막지 않는다. 다시 보낸 것도 한 번으로 친다.
     expect(await av.remainingToday(NOW)).toBe(18);
     expect(waits).toEqual([15_000, 15_000, 15_000]);
   });
 
-  it("잘못된 요청은 bad-request 로 서버가 한 말과 함께 던져요", async () => {
+  it("잘못된 요청은 bad-request 로 서버가 한 말과 함께 던진다", async () => {
     const { av, requests } = await setup(() => json({ "Error Message": INVALID_CALL }));
     const err = await failure(av.earningsEstimates("IBM", NOW));
     expect(err.kind).toBe("bad-request");
     expect(err.message).toContain("받아 주지 않았어요");
     expect(err.message).toContain("Invalid API call");
-    // 실패는 캐시하지 않아요
+    // 실패는 캐시하지 않는다
     await failure(av.earningsEstimates("IBM", NOW));
     expect(requests).toHaveLength(2);
   });
 
-  it("키가 틀리면 .env 를 확인하라고 알려주고, 한 번만 물어요", async () => {
+  it("키가 틀리면 .env 를 확인하라고 알려주고, 한 번만 묻는다", async () => {
     const { av, requests } = await setup(() => json({ "Error Message": BAD_KEY }));
     const err = await failure(av.earningsEstimates("IBM", NOW));
     expect(err.kind).toBe("bad-request");
@@ -1124,7 +1124,7 @@ describe("Alpha Vantage 클라이언트: 실패 구분", () => {
     expect(requests).toHaveLength(1);
   });
 
-  it("HTTP 오류와 읽을 수 없는 응답은 http 로 던져요", async () => {
+  it("HTTP 오류와 읽을 수 없는 응답은 http 로 던진다", async () => {
     const { av, state } = await setup(() => new Response("upstream down", { status: 503 }));
     const err = await failure(av.earningsEstimates("IBM", NOW));
     expect(err.kind).toBe("http");
@@ -1141,12 +1141,12 @@ describe("Alpha Vantage 클라이언트: 실패 구분", () => {
     expect(slow.message).toContain("30초");
   });
 
-  it("자료와 안내문이 같이 오면 자료를 써요", async () => {
+  it("자료와 안내문이 같이 오면 자료를 쓴다", async () => {
     const { av } = await setup(() => json({ ...estimatesBody, Information: "Data provided for demo purposes." }));
     expect((await av.earningsEstimates("IBM", NOW))?.periods).toHaveLength(4);
   });
 
-  it("연결이 안 되면 기한이 지난 캐시라도 돌려주고, 캐시가 없으면 던져요", async () => {
+  it("연결이 안 되면 기한이 지난 캐시라도 돌려주고, 캐시가 없으면 던진다", async () => {
     const { av, requests, state } = await setup();
     const est = await av.earningsEstimates("IBM", NOW);
     const hold = await av.institutionalHoldings("IBM", NOW);
@@ -1155,16 +1155,16 @@ describe("Alpha Vantage 클라이언트: 실패 구분", () => {
     };
     expect(await av.earningsEstimates("IBM", after(8))).toEqual(est);
     expect(await av.institutionalHoldings("IBM", after(31))).toEqual(hold);
-    expect(requests).toHaveLength(4); // 두 번 다 새로 받으려고 해 봤어요
+    expect(requests).toHaveLength(4); // 두 번 다 새로 받으려고 해 봤다
     const err = await failure(av.earningsEstimates("INTC", after(8)));
     expect(err.kind).toBe("http");
     expect(err.message).toContain("연결하지 못했어요");
-    // 연결이 돌아오면 새로 받아요
+    // 연결이 돌아오면 새로 받는다
     state.handler = demo;
     expect((await av.earningsEstimates("IBM", after(8)))?.asOf).toBe("2026-12-16");
   });
 
-  it("어떤 오류 문구에도 키가 들어가지 않아요", async () => {
+  it("어떤 오류 문구에도 키가 들어가지 않는다", async () => {
     const leaky: Handler[] = [
       () => {
         throw new TypeError(`fetch failed: https://www.alphavantage.co/query?function=EARNINGS_ESTIMATES&symbol=IBM&apikey=${KEY}`);
@@ -1196,7 +1196,7 @@ describe("Alpha Vantage 클라이언트: 실패 구분", () => {
         expect(err.cause).toBeUndefined();
       }
     }
-    // 서버가 한 말을 그대로 옮기는 문구에서도 키 자리는 *** 로 바꿔요
+    // 서버가 한 말을 그대로 옮기는 문구에서도 키 자리는 *** 로 바꾼다
     const { av } = await setup(() => json({ "Error Message": `Unable to serve ${KEY} right now.` }));
     const err = await failure(av.institutionalHoldings("IBM", NOW));
     expect(err.message).toContain("Unable to serve *** right now.");

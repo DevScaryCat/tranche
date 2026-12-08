@@ -1,21 +1,21 @@
-// SEC 재무제표(최대 12개 회계연도)로 재무 체력·주주 환원·밸류에이션 신호를 계산해요.
-// 좋은 회사가 싸진 것인지, 싼 데 이유가 있는 회사(밸류 트랩)인지 AI 가 가려 보는 데 쓰는 참고 자료예요.
-// 전부 공시 숫자로 계산해요. 자료가 없으면 지어내지 않고 null 로 둔 뒤 notes 에 이유를 적어요.
+// SEC 재무제표(최대 12개 회계연도)로 재무 체력·주주 환원·밸류에이션 신호를 계산한다.
+// 좋은 회사가 싸진 것인지, 싼 데 이유가 있는 회사(밸류 트랩)인지 AI 가 가려 보는 데 쓰는 참고 자료다.
+// 전부 공시 숫자로 계산한다. 자료가 없으면 지어내지 않고 null 로 둔 뒤 notes 에 이유를 적는다.
 // 단위: 비율·배수는 소수 넷째 자리까지(0.05 = 5%, 12.5 = 12.5배), 금액은 백만 단위(재무제표 통화) 소수 첫째 자리까지.
 
 import type { FinRow, SecFinancials } from "../data/sec";
 import { roundTo } from "../util";
 
 export interface FundamentalsInput {
-  /** SEC 재무제표. long(장기 재무)이 있어야 해요 */
+  /** SEC 재무제표. long(장기 재무)이 있어야 한다 */
   fin: SecFinancials;
   /** 현재가 */
   price: number;
   /** 현재 시가총액 (백만, 재무제표 통화). 모르면 null */
   marketCapMillions: number | null;
-  /** 일별 종가, 오래된 날짜가 먼저. 과거 회계연도 말 주가를 찾는 데 써요 */
+  /** 일별 종가, 오래된 날짜가 먼저. 과거 회계연도 말 주가를 찾는 데 쓴다 */
   closes: { date: string; close: number }[];
-  /** SEC SIC 코드. 6000~6799(금융·보험·부동산)면 일부 지표를 계산하지 않아요 */
+  /** SEC SIC 코드. 6000~6799(금융·보험·부동산)면 일부 지표를 계산하지 않는다 */
   sic: string | null;
 }
 
@@ -64,7 +64,7 @@ export interface ProfitabilitySignals {
   roa: TrendMetric;
   /**
    * 투하자본이익률 근사값 = 영업이익 × (1 − 유효세율) ÷ (자기자본 + 장기부채 − 현금 − 단기투자).
-   * 유효세율을 모르거나 0~50% 밖이면 21%를 쓰고, 분모가 0 이하면 null 이에요.
+   * 유효세율을 모르거나 0~50% 밖이면 21%를 쓰고, 분모가 0 이하면 null 이다.
    */
   roic: TrendMetric;
 }
@@ -72,7 +72,7 @@ export interface ProfitabilitySignals {
 export interface BalanceSignals {
   /** 재무상태표 기준일 (가장 최근 분기 말, 없으면 최근 회계연도 말) */
   asOf: string | null;
-  /** 현금 + 단기투자 − 장기부채. 음수면 순부채예요 (단기 차입금은 빠져 있어요) */
+  /** 현금 + 단기투자 − 장기부채. 음수면 순부채다 (단기 차입금은 빠져 있다) */
   netCash: number | null;
   /** 장기부채 ÷ 자기자본 */
   debtToEquity: number | null;
@@ -103,23 +103,23 @@ export interface PiotroskiSignals {
   score: number;
   /** 계산할 수 있었던 항목 수 (최대 9) */
   available: number;
-  /** 최근 회계연도를 직전 회계연도와 비교해요. null 은 자료가 없어 계산하지 못한 항목이에요 */
+  /** 최근 회계연도를 직전 회계연도와 비교한다. null 은 자료가 없어 계산하지 못한 항목이다 */
   components: {
     positiveNetIncome: boolean | null;
     positiveOperatingCashFlow: boolean | null;
-    /** 순이익 ÷ 자산 총계가 직전 해보다 높아요 */
+    /** 순이익 ÷ 자산 총계가 직전 해보다 높다 */
     roaImproved: boolean | null;
-    /** 영업현금흐름이 순이익보다 커요 (이익의 질) */
+    /** 영업현금흐름이 순이익보다 크다 (이익의 질) */
     cashFlowExceedsNetIncome: boolean | null;
-    /** 장기부채 ÷ 자산 총계가 낮아졌어요 (두 해 모두 장기부채가 0 이어도 통과) */
+    /** 장기부채 ÷ 자산 총계가 낮아졌다 (두 해 모두 장기부채가 0 이어도 통과) */
     lowerLeverage: boolean | null;
     /** 금융·보험·부동산 업종은 null */
     higherCurrentRatio: boolean | null;
-    /** 희석 주식 수가 늘지 않았어요 */
+    /** 희석 주식 수가 늘지 않았다 */
     noDilution: boolean | null;
     /** 금융·보험·부동산 업종은 null */
     higherGrossMargin: boolean | null;
-    /** 매출 ÷ 자산 총계가 높아졌어요 */
+    /** 매출 ÷ 자산 총계가 높아졌다 */
     higherAssetTurnover: boolean | null;
   };
 }
@@ -146,7 +146,7 @@ export interface MultipleRange {
   min: number | null;
   median: number | null;
   max: number | null;
-  /** 과거 회계연도 중 지금보다 낮았던 해의 비율 (0.1 = 과거 대부분보다 싸요). now 나 과거 값이 없으면 null */
+  /** 과거 회계연도 중 지금보다 낮았던 해의 비율 (0.1 = 과거 대부분보다 싸다). now 나 과거 값이 없으면 null */
   percentile: number | null;
   /** 분포에 들어간 과거 회계연도 수 */
   years: number;
@@ -162,7 +162,7 @@ export interface ValuationSignals {
     pb: number | null;
     /** 시가총액 ÷ 최근 회계연도 FCF. FCF 가 0 이하면 null */
     pFcf: number | null;
-    /** 최근 회계연도 FCF ÷ 시가총액 (음수일 수 있어요) */
+    /** 최근 회계연도 FCF ÷ 시가총액 (음수일 수 있다) */
     fcfYield: number | null;
     /** (시가총액 + 장기부채 − 현금 − 단기투자) ÷ 영업이익 */
     evEbit: number | null;
@@ -173,7 +173,7 @@ export interface ValuationSignals {
   };
   /**
    * 과거 회계연도 말의 같은 배수와 비교한 위치.
-   * 그때 시가총액은 지금 시가총액 × (그때 주가 ÷ 지금 주가) × (그때 주식 수 ÷ 지금 주식 수)로 추정해요.
+   * 그때 시가총액은 지금 시가총액 × (그때 주가 ÷ 지금 주가) × (그때 주식 수 ÷ 지금 주식 수)로 추정한다.
    */
   history: { pe: MultipleRange; ps: MultipleRange; pb: MultipleRange };
 }
@@ -211,7 +211,7 @@ export const TERMINAL_GROWTH = 0.025;
 const DCF_YEARS = 10;
 const DCF_GROWTH_MIN = -0.5;
 const DCF_GROWTH_MAX = 1.0;
-/** 회계연도 말 주가로 쓸 수 있는 종가는 결산일 전 이 날 수 안에 있어야 해요 */
+/** 회계연도 말 주가로 쓸 수 있는 종가는 결산일 전 이 날 수 안에 있어야 한다 */
 const CLOSE_MAX_GAP_DAYS = 10;
 
 /** 한 회계연도의 숫자 (금액은 백만). 없는 값은 null */
@@ -226,7 +226,7 @@ interface Year {
   ocf: number | null;
   capex: number | null;
   fcf: number | null;
-  /** 주식 수 (백만). 보통 희석 가중평균 주식 수이고, 그게 없는 회사는 회계연도 말 발행 주식 수예요 (한 회사 안에서는 한 가지만 써요) */
+  /** 주식 수 (백만). 보통 희석 가중평균 주식 수이고, 그게 없는 회사는 회계연도 말 발행 주식 수다 (한 회사 안에서는 한 가지만 쓴다) */
   shares: number | null;
   interest: number | null;
   /** 0~50% 사이일 때만 */
@@ -242,7 +242,7 @@ interface Year {
 interface Snapshot {
   end: string | null;
   cash: number | null;
-  /** 단기투자. 공시에 없으면 0 으로 봐요 (현금을 적게 잡는 쪽) */
+  /** 단기투자. 공시에 없으면 0 으로 본다 (현금을 적게 잡는 쪽) */
   investments: number;
   /** 단기투자 항목이 공시에 있었는지 */
   hasInvestments: boolean;
@@ -280,8 +280,8 @@ export function altmanZone(z: number): AltmanZone {
 }
 
 /**
- * 장기 재무제표로 신호를 계산해요. fin.long 이 없거나 회계연도가 2개 미만이면 null.
- * 던지지 않아요: 일부 자료가 없으면 그 지표만 null 이 되고 notes 에 이유가 남아요.
+ * 장기 재무제표로 신호를 계산한다. fin.long 이 없거나 회계연도가 2개 미만이면 null.
+ * 던지지 않는다: 일부 자료가 없으면 그 지표만 null 이 되고 notes 에 이유가 남는다.
  */
 export function computeFundamentals(input: FundamentalsInput): FundamentalSignals | null {
   try {
@@ -329,12 +329,12 @@ export function computeFundamentals(input: FundamentalsInput): FundamentalSignal
     signals.notes = notes.list();
     return signals;
   } catch {
-    // 여기까지 오면 입력 자체가 망가진 거예요. 호출한 쪽(자료 모으기)을 멈추지 않도록 null 로 답해요.
+    // 여기까지 오면 입력 자체가 망가진 것이다. 호출한 쪽(자료 모으기)을 멈추지 않도록 null 로 답한다.
     return null;
   }
 }
 
-/** 한 부분의 계산이 실패해도 나머지는 살려요. */
+/** 한 부분의 계산이 실패해도 나머지는 살린다. */
 function section<T>(name: string, notes: Notes, fallback: T, compute: () => T): T {
   try {
     return compute();
@@ -417,7 +417,7 @@ function money(x: number | null): number | null {
   return x === null || !Number.isFinite(x) ? null : roundTo(x, 1);
 }
 
-/** a ÷ b. 둘 중 하나라도 없거나 분모가 0 이하면 null (분모가 음수인 비율은 뜻이 없어요) */
+/** a ÷ b. 둘 중 하나라도 없거나 분모가 0 이하면 null (분모가 음수인 비율은 뜻이 없다) */
 function over(a: number | null, b: number | null): number | null {
   return a === null || b === null || !(b > 0) ? null : a / b;
 }
@@ -448,14 +448,14 @@ function snapshotOf(row: FinRow | null | undefined, notes: Notes): Snapshot {
   };
 }
 
-/** 회계연도별 숫자 (최신이 먼저). 재무상태표는 같은 결산일의 것을 붙여요. */
+/** 회계연도별 숫자 (최신이 먼저). 재무상태표는 같은 결산일의 것을 붙인다. */
 function buildYears(fin: SecFinancials, financial: boolean, notes: Notes): { years: Year[]; useOutstanding: boolean } {
   const long = fin.long!;
   const balances = (Array.isArray(long.balanceAnnual) ? long.balanceAnnual : []).filter(validRow);
   const rows = long.annual.filter(validRow).sort((a, b) => b.end.localeCompare(a.end));
   const balanceFor = (row: FinRow): FinRow | null =>
     balances.find((b) => b.end === row.end) ?? balances.find((b) => Math.abs(dayNumber(b.end) - dayNumber(row.end)) <= 7) ?? null;
-  // 주식 수 기준: 최근 회계연도에 희석 주식 수가 있으면 그걸로, 없으면 회계연도 말 발행 주식 수로 통일해요.
+  // 주식 수 기준: 최근 회계연도에 희석 주식 수가 있으면 그걸로, 없으면 회계연도 말 발행 주식 수로 통일한다.
   const newest = rows[0];
   const useOutstanding =
     newest !== undefined &&
@@ -511,13 +511,13 @@ function buildYears(fin: SecFinancials, financial: boolean, notes: Notes): { yea
   return { years, useOutstanding };
 }
 
-/** 가장 최근 재무상태표: 최근 회계연도 말보다 새 분기 자료가 있으면 그걸 써요. */
+/** 가장 최근 재무상태표: 최근 회계연도 말보다 새 분기 자료가 있으면 그걸 쓴다. */
 function latestSnapshot(fin: SecFinancials, latest: Year, notes: Notes): Snapshot {
   const short = (Array.isArray(fin.balance) ? fin.balance : []).filter(validRow)[0] ?? null;
   const full = validRow(fin.long?.balanceLatest) ? fin.long!.balanceLatest! : null;
   let end = latest.end;
   for (const row of [short, full]) if (row && row.end > end) end = row.end;
-  // 같은 날짜의 표를 합쳐요: 추가 항목(유동자산 등)은 balanceLatest 에, 기본 항목은 balance[0] 에 있어요.
+  // 같은 날짜의 표를 합친다: 추가 항목(유동자산 등)은 balanceLatest 에, 기본 항목은 balance[0] 에 있다.
   const merged: FinRow = { period: "", end };
   let found = false;
   for (const row of [end === latest.end ? latest.balRow : null, full, short]) {
@@ -535,7 +535,7 @@ interface Ttm {
   netIncome: number | null;
 }
 
-/** 최근 12개월 숫자. 최근 회계연도보다 앞선 날짜면(자료가 꼬인 경우) 쓰지 않아요. */
+/** 최근 12개월 숫자. 최근 회계연도보다 앞선 날짜면(자료가 꼬인 경우) 쓰지 않는다. */
 function ttmOf(fin: SecFinancials, latest: Year): Ttm | null {
   const row = fin.long?.ttm;
   if (!validRow(row) || dayNumber(row.end) < latest.day) return null;
@@ -549,14 +549,14 @@ function yearsBefore(years: Year[], n: number): Year | null {
   return years.find((y) => Math.abs(y.day - target) <= 45) ?? null;
 }
 
-/** 최근 5개 회계연도 (중간에 빠진 해가 있어도 기간은 5년을 넘기지 않아요) */
+/** 최근 5개 회계연도 (중간에 빠진 해가 있어도 기간은 5년을 넘기지 않는다) */
 function lastFive(years: Year[]): Year[] {
   return years.filter((y) => years[0]!.day - y.day <= YEAR_DAYS * 4 + 45).slice(0, 5);
 }
 
 /**
  * 주식 수가 한 해 만에 1.5배 넘게 달라진 가장 최근 회계연도의 위치 (없으면 -1).
- * 상장 직후·대규모 발행·합병이거나, 공시에서 찾아내지 못한 주식 분할이에요. 그 앞 해는 주식 수 기준이 다를 수 있어요.
+ * 상장 직후·대규모 발행·합병이거나, 공시에서 찾아내지 못한 주식 분할이다. 그 앞 해는 주식 수 기준이 다를 수 있다.
  */
 function shareJumpIndex(years: Year[]): number {
   for (let i = 0; i + 1 < years.length; i++) {
@@ -617,7 +617,7 @@ function missingNotes(latest: Year, snapshot: Snapshot, financial: boolean, note
   if (latest.bal.equity !== null && latest.bal.equity <= 0) notes.add("최근 회계연도 말 자기자본이 0 이하라 그 해 ROE 는 계산하지 않았어요");
 }
 
-/** 주가 자료의 마지막 날보다 재무 자료가 많이 오래됐으면 알려요 (연 1회만 공시하는 외국 기업 등). */
+/** 주가 자료의 마지막 날보다 재무 자료가 많이 오래됐으면 알린다 (연 1회만 공시하는 외국 기업 등). */
 function staleNote(closes: FundamentalsInput["closes"], asOf: string, notes: Notes): void {
   if (!Array.isArray(closes) || closes.length === 0) return;
   let last = "";
@@ -728,7 +728,7 @@ function shareholders(years: Year[], notes: Notes): ShareholderSignals {
     return ratio(latest.shares / past.shares - 1);
   };
   const three = years.filter((y) => latest.day - y.day <= YEAR_DAYS * 2 + 45).slice(0, 3);
-  /** 세 해 중 자료가 있는 해만 더해요. 한 해도 없으면 null (0 으로 지어내지 않아요) */
+  /** 세 해 중 자료가 있는 해만 더한다. 한 해도 없으면 null (0 으로 지어내지 않는다) */
   const sum = (pick: (y: Year) => number | null): number | null => {
     const values = three.map(pick).filter((v): v is number => v !== null);
     return values.length > 0 ? values.reduce((a, b) => a + b, 0) : null;
@@ -808,7 +808,7 @@ function altman(
   financial: boolean,
   notes: Notes,
 ): AltmanSignals | null {
-  if (financial || marketCap === null) return null; // 이유는 위에서 적었어요
+  if (financial || marketCap === null) return null; // 이유는 위에서 적었다
   const complete = (b: Snapshot) =>
     b.assets !== null &&
     b.assets > 0 &&
@@ -817,9 +817,9 @@ function altman(
     b.currentAssets !== null &&
     b.currentLiabilities !== null &&
     b.retained !== null;
-  // 재무상태표는 가장 최근 것을 쓰되, 항목이 모자라면 최근 회계연도 말 것으로 계산해요.
+  // 재무상태표는 가장 최근 것을 쓰되, 항목이 모자라면 최근 회계연도 말 것으로 계산한다.
   const bal = complete(snapshot) ? snapshot : complete(latest.bal) ? latest.bal : null;
-  // 매출·영업이익은 재무상태표와 같은 날 끝나는 최근 12개월 값이 있으면 그걸, 아니면 최근 회계연도 값을 써요.
+  // 매출·영업이익은 재무상태표와 같은 날 끝나는 최근 12개월 값이 있으면 그걸, 아니면 최근 회계연도 값을 쓴다.
   const aligned = ttm !== null && bal !== null && bal.end !== null && Math.abs(dayNumber(ttm.end) - dayNumber(bal.end)) <= 7;
   const sales = aligned && ttm.revenue !== null && ttm.ebit !== null ? ttm.revenue : latest.revenue;
   const ebit = aligned && ttm.revenue !== null && ttm.ebit !== null ? ttm.ebit : latest.ebit;
@@ -897,8 +897,8 @@ function valuation(
 }
 
 /**
- * 지금 시가총액에 대응하는 주식 수. 최근 회계연도 뒤에 나온 분기 숫자가 있으면 그걸 써요
- * (회계연도 평균보다 지금 주식 수에 가까워요). 1.5배 넘게 다르면 주식 분할 전후 기준이 섞인 거라 회계연도 값을 써요.
+ * 지금 시가총액에 대응하는 주식 수. 최근 회계연도 뒤에 나온 분기 숫자가 있으면 그걸 쓴다
+ * (회계연도 평균보다 지금 주식 수에 가깝다). 1.5배 넘게 다르면 주식 분할 전후 기준이 섞인 거라 회계연도 값을 쓴다.
  */
 function currentShares(fin: SecFinancials, latest: Year, snapshot: Snapshot, useOutstanding: boolean): number | null {
   if (latest.shares === null) return null;
@@ -934,7 +934,7 @@ function valuationHistory(
   }
   if (marketCap !== null && price !== null && closes.length > 0 && shares !== null) {
     let uncovered = 0;
-    // 주식 수 기준이 달라졌을 수 있는 해(shareJumpIndex)보다 앞선 회계연도는 쓰지 않아요.
+    // 주식 수 기준이 달라졌을 수 있는 해(shareJumpIndex)보다 앞선 회계연도는 쓰지 않는다.
     const jump = shareJumpIndex(years);
     const usable = jump >= 0 ? years.slice(0, jump + 1) : years;
     for (const y of usable) {
@@ -944,7 +944,7 @@ function valuationHistory(
         continue;
       }
       if (y.shares === null) continue;
-      // 그때 시가총액 추정: 주가와 주식 수의 "비율"만 써서, 주식 종류가 여러 개여도(예: BRK.A/B) 단위에 영향받지 않아요.
+      // 그때 시가총액 추정: 주가와 주식 수의 "비율"만 써서, 주식 종류가 여러 개여도(예: BRK.A/B) 단위에 영향받지 않는다.
       const cap = marketCap * (close / price) * (y.shares / shares);
       const add = (list: number[], base: number | null) => {
         const multiple = over(cap, base);
@@ -1014,7 +1014,7 @@ export function dcfValue(fcf: number, growth: number, discountRate: number): num
   return total + terminal / (1 + discountRate) ** DCF_YEARS;
 }
 
-/** 현재가치가 target 과 같아지는 성장률을 이분법으로 찾아요. −50%~+100% 밖이면 null */
+/** 현재가치가 target 과 같아지는 성장률을 이분법으로 찾는다. −50%~+100% 밖이면 null */
 export function impliedGrowth(fcf: number, target: number, discountRate: number): number | null {
   if (!(fcf > 0) || !(target > 0) || !(discountRate > TERMINAL_GROWTH)) return null;
   let lo = DCF_GROWTH_MIN;
@@ -1029,7 +1029,7 @@ export function impliedGrowth(fcf: number, target: number, discountRate: number)
 }
 
 function reverseDcf(latest: Year, snapshot: Snapshot, marketCap: number | null, notes: Notes): ReverseDcfSignals | null {
-  if (marketCap === null) return null; // 이유는 위에서 적었어요
+  if (marketCap === null) return null; // 이유는 위에서 적었다
   if (latest.fcf === null) {
     notes.add("최근 회계연도 FCF 를 계산할 자료(영업현금흐름·설비투자)가 없어 reverseDcf 를 계산하지 못했어요");
     return null;

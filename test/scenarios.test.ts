@@ -8,7 +8,7 @@ const three = (pBull: number, pBase: number, pBear: number): Scenario[] => [
 ];
 
 describe("시나리오 기대값", () => {
-  it("확률로 가중한 3년 기대 주가와 수익률을 계산해요", () => {
+  it("확률로 가중한 3년 기대 주가와 수익률을 계산한다", () => {
     const v = scenarioValue(three(0.25, 0.5, 0.25), 100)!;
     // 0.25×200 + 0.5×120 + 0.25×40 = 120
     expect(v.expectedPrice).toBe(120);
@@ -18,13 +18,13 @@ describe("시나리오 기대값", () => {
     expect(v.bearProbability).toBe(0.25);
   });
 
-  it("확률 합이 1 과 조금 다르면 비율을 맞춰서 계산해요", () => {
+  it("확률 합이 1 과 조금 다르면 비율을 맞춰서 계산한다", () => {
     const v = scenarioValue(three(0.3, 0.5, 0.25), 100)!; // 합 1.05
     expect(v.expectedPrice).toBeCloseTo((0.3 * 200 + 0.5 * 120 + 0.25 * 40) / 1.05, 2);
     expect(v.bearProbability).toBeCloseTo(0.25 / 1.05, 4);
   });
 
-  it("믿을 수 없는 입력이면 null 을 돌려줘요", () => {
+  it("믿을 수 없는 입력이면 null 을 돌려준다", () => {
     expect(scenarioValue([], 100)).toBeNull();
     expect(scenarioValue(undefined, 100)).toBeNull();
     expect(scenarioValue(three(0.25, 0.5, 0.25), null)).toBeNull();
@@ -36,7 +36,7 @@ describe("시나리오 기대값", () => {
     expect(scenarioValue([{ case: "base", probability: 1, price_in_3y: 120, story: "" }], 100)).toBeNull(); // 하나뿐
   });
 
-  it("약세 시나리오가 없으면 약세 수익률은 null 이에요", () => {
+  it("약세 시나리오가 없으면 약세 수익률은 null 이다", () => {
     const v = scenarioValue(
       [
         { case: "bull", probability: 0.5, price_in_3y: 150, story: "" },

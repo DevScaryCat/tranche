@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 리눅스 서버(Ubuntu)에서 돌아요. deploy.sh 가 서버로 보내서 실행해요. 여러 번 돌려도 괜찮아요.
+# 리눅스 서버(Ubuntu)에서 돈다. deploy.sh 가 서버로 보내서 실행한다. 여러 번 돌려도 괜찮다.
 # 하는 일: 한국 시간대, cron·rsync 설치, Node.js 22(nodejs.org 공식 파일, 체크섬 확인), 메모리가 작으면 스왑 2GB
 set -euo pipefail
 
@@ -7,7 +7,7 @@ SUDO=""
 if [[ $(id -u) -ne 0 ]]; then SUDO="sudo"; fi
 NODE_MAJOR=22
 
-# 1. 한국 시간대 (crontab 예약 시각이 서버 시간 기준이라서요)
+# 1. 한국 시간대 (crontab 예약 시각이 서버 시간 기준이라서)
 tz_changed=""
 if [[ "$(timedatectl show -p Timezone --value 2>/dev/null || true)" != "Asia/Seoul" ]]; then
   $SUDO timedatectl set-timezone Asia/Seoul
@@ -23,7 +23,7 @@ command -v curl >/dev/null 2>&1 || need+=(curl)
 command -v xz >/dev/null 2>&1 || need+=(xz-utils)
 if ((${#need[@]} > 0)); then
   echo "  설치: ${need[*]}"
-  # 서버를 막 켰을 땐 자동 업데이트가 apt 를 잡고 있을 수 있어서 최대 3분 기다려요.
+  # 서버를 막 켰을 땐 자동 업데이트가 apt 를 잡고 있을 수 있어서 최대 3분 기다린다.
   $SUDO apt-get -o DPkg::Lock::Timeout=180 update -qq
   $SUDO env DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=180 install -y -qq "${need[@]}" >/dev/null
 fi

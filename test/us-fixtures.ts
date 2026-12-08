@@ -1,4 +1,4 @@
-// 미국 자료(SEC·Finnhub) 테스트용 가짜 응답. 실제 응답 형식을 따라 줄여 만들었어요.
+// 미국 자료(SEC·Finnhub) 테스트용 가짜 응답. 실제 응답 형식을 따라 줄여 만들었다.
 
 type Fact = { start?: string; end: string; val: number; frame?: string; filed?: string; form?: string };
 
@@ -6,7 +6,7 @@ const q = (start: string, end: string, val: number, frame?: string): Fact => ({ 
 const at = (end: string, val: number, frame?: string): Fact => ({ end, val, ...(frame ? { frame } : {}) });
 const M = 1_000_000;
 
-/** 9월 말 결산 회사 (회계 1~3분기만 분기 숫자가 있고 4분기는 연간에만 있어요) */
+/** 9월 말 결산 회사 (회계 1~3분기만 분기 숫자가 있고 4분기는 연간에만 있다) */
 export const companyFacts = {
   cik: 320193,
   entityName: "Apple Inc.",
@@ -25,7 +25,7 @@ export const companyFacts = {
             q("2025-09-28", "2025-12-27", 143_756 * M, "CY2025Q4"),
             q("2025-12-28", "2026-03-28", 111_184 * M, "CY2026Q1"),
             q("2026-03-29", "2026-06-27", 109_417 * M, "CY2026Q2"),
-            // frame 이 없는 중복 숫자는 무시해야 해요
+            // frame 이 없는 중복 숫자는 무시해야 한다
             q("2025-12-28", "2026-06-27", 220_601 * M),
           ],
         },
@@ -50,7 +50,7 @@ export const companyFacts = {
           USD: [
             q("2024-09-29", "2025-09-27", 111_482 * M, "CY2025"),
             q("2025-09-28", "2026-09-26", 145_097 * M, "CY2026"),
-            // 1분기만 3개월짜리라 분기 frame 이 붙지만, 분기 표에는 넣지 않아요
+            // 1분기만 3개월짜리라 분기 frame 이 붙지만, 분기 표에는 넣지 않는다
             q("2025-09-28", "2025-12-27", 53_925 * M, "CY2025Q4"),
           ],
         },
@@ -69,7 +69,7 @@ export const companyFacts = {
   },
 };
 
-/** 공시 제출일을 붙여요. 같은 기간이 여러 번 공시되면 나중에 제출된 숫자가 정정된 값이에요. */
+/** 공시 제출일을 붙인다. 같은 기간이 여러 번 공시되면 나중에 제출된 숫자가 정정된 값이다. */
 const filedOn = (filed: string, fact: Fact): Fact & { filed: string } => ({ ...fact, filed });
 const FY21: [string, string] = ["2020-07-01", "2021-06-30"];
 const FY22: [string, string] = ["2021-07-01", "2022-06-30"];
@@ -81,11 +81,11 @@ const Q1_FY27: [string, string] = ["2026-07-01", "2026-09-30"];
 const only = (period: [string, string], val: number, frame: string) => ({ units: { USD: [q(...period, val, frame)] } });
 
 /**
- * 6월 말 결산 회사 (장기 재무 테스트용). 회계연도가 달력 연도와 어긋나요.
- * - 2024 회계연도(2023-07 ~ 2024-06)는 공시 숫자가 통째로 없어요
- * - 2022 회계연도는 frame 을 못 받았어요 (52·53주 결산 회사에서 실제로 생기는 일)
- * - 2024년에 1주를 2주로 나눴어요: 2023 회계연도 주식 수가 2025년 보고서에 두 배로 다시 적혔어요
- * - 2025 회계연도 순이익은 다음 해 보고서에서 150 → 140 으로 정정됐어요
+ * 6월 말 결산 회사 (장기 재무 테스트용). 회계연도가 달력 연도와 어긋난다.
+ * - 2024 회계연도(2023-07 ~ 2024-06)는 공시 숫자가 통째로 없다
+ * - 2022 회계연도는 frame 을 못 받았다 (52·53주 결산 회사에서 실제로 생기는 일)
+ * - 2024년에 1주를 2주로 나눴다: 2023 회계연도 주식 수가 2025년 보고서에 두 배로 다시 적혔다
+ * - 2025 회계연도 순이익은 다음 해 보고서에서 150 → 140 으로 정정됐다
  */
 export const juneFacts = {
   cik: 1,
@@ -281,7 +281,7 @@ export const finnhub = {
       { name: "OBRIEN DEIRDRE", share: 140_000, change: 30_000, filingDate: "2026-10-03", transactionDate: "2026-10-01", transactionCode: "A", transactionPrice: 0 },
     ],
   },
-  // 자기 자신도 목록에 들어 있어요. 증권사에 없는 종목(DELL)은 조용히 빠져야 해요
+  // 자기 자신도 목록에 들어 있다. 증권사에 없는 종목(DELL)은 조용히 빠져야 한다
   peers: ["AAPL", "MSFT", "DELL"],
   marketNews: [
     { category: "general", datetime: sec("2026-12-07T15:00:00Z"), headline: "Fed seen holding rates", summary: "Traders expect…", source: "Reuters", url: "https://example.com/m1" },
@@ -294,7 +294,7 @@ export interface FakeRequest {
   headers: Record<string, string>;
 }
 
-/** URL 에 따라 위 가짜 응답을 돌려주는 fetch. 받은 요청을 requests 에 남겨요. */
+/** URL 에 따라 위 가짜 응답을 돌려주는 fetch. 받은 요청을 requests 에 남긴다. */
 export function fakeUsFetch(overrides: Record<string, () => Response> = {}) {
   const requests: FakeRequest[] = [];
   const json = (body: unknown, status = 200) =>

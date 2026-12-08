@@ -11,14 +11,14 @@ export interface ReviewTrigger {
   text: string;
 }
 
-/** 감시 가격보다 이만큼 위로 돌아가면 알림을 다시 켜요 (가격이 경계에서 오르내릴 때 매일 울리지 않게) */
+/** 감시 가격보다 이만큼 위로 돌아가면 알림을 다시 켠다 (가격이 경계에서 오르내릴 때 매일 울리지 않게) */
 export const ALERT_REARM = 1.03;
 
 /**
- * 판단 주기 전이라도 다시 판단할 이유를 찾아요. AI 를 부르지 않아 비용이 없어요.
+ * 판단 주기 전이라도 다시 판단할 이유를 찾는다. AI 를 부르지 않아 비용이 없다.
  * - 가격 감시(priceAlerts): 현재가가 감시 가격 이하이고 아직 알리지 않았으면
  * - 큰 변동(reviewOnMove): 마지막 판단 때 가격보다 그 비율 이상 오르거나 내렸으면
- * 가격이 감시 가격 위로 충분히 돌아간 알림은 mode.alertsFired 에서 지워 다시 켜요.
+ * 가격이 감시 가격 위로 충분히 돌아간 알림은 mode.alertsFired 에서 지워 다시 켠다.
  */
 export function findReviewTriggers(
   strategy: Pick<Strategy, "priceAlerts" | "reviewOnMove" | "universe">,
@@ -67,7 +67,7 @@ export function findReviewTriggers(
   return out;
 }
 
-/** 판단을 마친(또는 알림을 보낸) 감시 가격은 다시 오르기 전까지 또 울리지 않게 표시해요. */
+/** 판단을 마친(또는 알림을 보낸) 감시 가격은 다시 오르기 전까지 또 울리지 않게 표시한다. */
 export function markAlertsFired(mode: ModeState, triggers: ReviewTrigger[], now: Date): void {
   for (const t of triggers) {
     if (t.kind !== "alert") continue;

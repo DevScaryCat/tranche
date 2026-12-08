@@ -14,8 +14,8 @@ export type Notifier = (notice: Notice) => Promise<void>;
 const ICON: Record<Notice["level"], string> = { info: "📈", warn: "⚠️", error: "🛑" };
 
 /**
- * 알림을 보내요. 텔레그램이 설정돼 있으면 텔레그램으로, macOS 면 알림 센터에도 띄워요.
- * 알림이 실패해도 매매 흐름은 멈추지 않아요.
+ * 알림을 보낸다. 텔레그램이 설정돼 있으면 텔레그램으로, macOS 면 알림 센터에도 띄운다.
+ * 알림이 실패해도 매매 흐름은 멈추지 않는다.
  */
 export function makeNotifier(env: Env, log: (msg: string) => void, fetchImpl: typeof fetch = fetch): Notifier {
   return async (n) => {

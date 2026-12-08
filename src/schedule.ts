@@ -16,8 +16,8 @@ export interface ScheduleTime {
 }
 
 /**
- * 매일(평일) 정해진 시각에 `run` 을 실행해요. 리밸런싱 주기가 됐는지는 봇이 스스로 판단해요.
- * - 국내: 월~금 10:05 (장 시작 직후의 큰 변동을 피해요)
+ * 매일(평일) 정해진 시각에 `run` 을 실행한다. 리밸런싱 주기가 됐는지는 봇이 스스로 판단한다.
+ * - 국내: 월~금 10:05 (장 시작 직후의 큰 변동을 피한다)
  * - 미국: 화~토 00:35 (한국 시간 기준, 미국 정규장 중간)
  */
 export function scheduleTimes(strategy: Strategy): ScheduleTime[] {
@@ -82,12 +82,12 @@ ${times}
 const CRON_BEGIN = `# >>> ${LABEL} (npm run schedule:install 이 관리해요) >>>`;
 const CRON_END = `# <<< ${LABEL} <<<`;
 
-/** crontab 명령줄에 넣을 값을 작은따옴표로 감싸요. crontab 에서 % 는 줄바꿈이라 이스케이프해요. */
+/** crontab 명령줄에 넣을 값을 작은따옴표로 감싼다. crontab 에서 % 는 줄바꿈이라 이스케이프한다. */
 function cronQuote(s: string): string {
   return `'${s.replace(/'/g, `'\\''`)}'`.replace(/%/g, "\\%");
 }
 
-/** 리눅스 서버의 crontab 에 넣을 예약 구역이에요. 시각은 서버 시간대(Asia/Seoul) 기준이에요. */
+/** 리눅스 서버의 crontab 에 넣을 예약 구역. 시각은 서버 시간대(Asia/Seoul) 기준이다. */
 export function buildCronBlock(opts: { root: string; nodePath: string; logsDir: string; times: ScheduleTime[] }): string {
   const q = cronQuote;
   const command = [
@@ -99,7 +99,7 @@ export function buildCronBlock(opts: { root: string; nodePath: string; logsDir: 
     `>> ${q(join(opts.logsDir, "bot.log"))}`,
     `2>> ${q(join(opts.logsDir, "bot.err.log"))}`,
   ].join(" ");
-  // 시각이 같으면 요일을 한 줄로 묶어요 (예: 35 0 * * 2,3,4,5,6)
+  // 시각이 같으면 요일을 한 줄로 묶는다 (예: 35 0 * * 2,3,4,5,6)
   const byTime = new Map<string, number[]>();
   for (const t of opts.times) {
     const key = `${t.minute} ${t.hour}`;
@@ -109,7 +109,7 @@ export function buildCronBlock(opts: { root: string; nodePath: string; logsDir: 
   return [CRON_BEGIN, ...lines, CRON_END].join("\n");
 }
 
-/** 기존 crontab 에서 봇 구역을 빼고, block 이 있으면 끝에 붙여요. 다른 줄은 건드리지 않아요. */
+/** 기존 crontab 에서 봇 구역을 빼고, block 이 있으면 끝에 붙인다. 다른 줄은 건드리지 않는다. */
 export function mergeCrontab(existing: string, block: string | null): string {
   const kept: string[] = [];
   let inside = false;
@@ -137,8 +137,8 @@ function runCommand(cmd: string, args: string[], input = ""): Promise<{ code: nu
       reject(err.code === "ENOENT" ? new Error(`${cmd} 명령이 없어요. 서버에 cron 을 설치해 주세요: sudo apt install -y cron`) : err),
     );
     child.on("close", (code) => resolve({ code: code ?? 1, stdout, stderr }));
-    // crontab -l 처럼 입력을 안 읽고 바로 끝나는 명령에 쓰면 EPIPE 가 나서 봇이 죽어요.
-    // 성공 여부는 종료 코드로 보니까 이 오류는 무시하고, 보낼 내용이 없으면 쓰지 않고 닫기만 해요.
+    // crontab -l 처럼 입력을 안 읽고 바로 끝나는 명령에 쓰면 EPIPE 가 나서 봇이 죽는다.
+    // 성공 여부는 종료 코드로 보니까 이 오류는 무시하고, 보낼 내용이 없으면 쓰지 않고 닫기만 한다.
     child.stdin.on("error", () => {});
     if (input) child.stdin.end(input);
     else child.stdin.end();
@@ -179,11 +179,11 @@ export async function scheduleInstalled(): Promise<boolean> {
   return existsSync(plistPath());
 }
 
-/** Mac 은 launchd, 리눅스 서버는 crontab 에 예약해요. 돌려주는 값은 예약이 저장된 곳이에요. */
+/** Mac 은 launchd, 리눅스 서버는 crontab 에 예약한다. 돌려주는 값은 예약이 저장된 곳이다. */
 export async function installSchedule(strategy: Strategy, root: string, logsDir: string, log: (m: string) => void): Promise<string> {
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
   if (process.platform === "linux") {
-    // crontab 은 서버 시간대로 돌아서, 한국 시간이 아니면 엉뚱한 시각에 돌아요.
+    // crontab 은 서버 시간대로 돌아서, 한국 시간이 아니면 엉뚱한 시각에 돈다.
     if (tz !== "Asia/Seoul") {
       throw new Error(
         `이 서버의 시간대가 ${tz} 예요. 먼저 한국 시간으로 바꿔 주세요: sudo timedatectl set-timezone Asia/Seoul && sudo systemctl restart cron`,

@@ -13,7 +13,7 @@ const NOW = new Date("2026-12-08T00:35:00+09:00"); // UTC 날짜로는 2026-12-0
 const noSleep = async () => {};
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
 
-/** Finnhub /stock/insider-transactions 응답의 한 줄 (사람 이름은 지어낸 거예요) */
+/** Finnhub /stock/insider-transactions 응답의 한 줄 (사람 이름은 지어낸 것) */
 function row(
   name: string,
   transactionDate: string,
@@ -36,7 +36,7 @@ function row(
   };
 }
 
-/** 정리된 거래 한 건. 단가를 안 주면 100달러예요 */
+/** 정리된 거래 한 건. 단가를 안 주면 100달러다 */
 function trade(name: string, date: string, code: string, shares: number, price: number | null = 100): InsiderTrade {
   return { name, date, filingDate: date, code, shares, price, value: price === null ? null : Math.round(shares * price), sharesAfter: 0 };
 }
@@ -44,7 +44,7 @@ function trade(name: string, date: string, code: string, shares: number, price: 
 const NONE = { count: 0, shares: 0, value: 0, people: 0 };
 
 describe("Finnhub 내부자 거래 정리", () => {
-  it("주식 수는 부호 없이, 금액은 1달러 단위로 맞추고 최근 거래부터 줘요", () => {
+  it("주식 수는 부호 없이, 금액은 1달러 단위로 맞추고 최근 거래부터 준다", () => {
     const trades = parseInsiderTrades({
       symbol: "AAPL",
       data: [
@@ -61,7 +61,7 @@ describe("Finnhub 내부자 거래 정리", () => {
     ]);
   });
 
-  it("단가가 0 이거나 없으면 단가와 금액을 null 로 둬요", () => {
+  it("단가가 0 이거나 없으면 단가와 금액을 null 로 둔다", () => {
     const trades = parseInsiderTrades({
       data: [
         row("Doe Jane", "2026-10-01", "A", 20_000, 0), // 보상으로 받은 주식
@@ -76,7 +76,7 @@ describe("Finnhub 내부자 거래 정리", () => {
     ]);
   });
 
-  it("주식 수가 바뀌지 않았거나 거래일이 없는 줄은 버려요", () => {
+  it("주식 수가 바뀌지 않았거나 거래일이 없는 줄은 버린다", () => {
     const trades = parseInsiderTrades({
       data: [
         row("Zero Change", "2026-11-10", "M", 0, 10),
@@ -90,13 +90,13 @@ describe("Finnhub 내부자 거래 정리", () => {
     expect(trades.map((t) => t.name)).toEqual(["Kept"]);
   });
 
-  it("빠진 값은 비워 두고(공시일 null, 이름·코드 빈 글자, 보유 수 0) 거래는 남겨요", () => {
+  it("빠진 값은 비워 두고(공시일 null, 이름·코드 빈 글자, 보유 수 0) 거래는 남긴다", () => {
     expect(parseInsiderTrades({ data: [{ change: -300, transactionDate: "2026-11-10" }] })).toEqual([
       { name: "", date: "2026-11-10", filingDate: null, code: "", shares: 300, price: null, value: null, sharesAfter: 0 },
     ]);
   });
 
-  it("같은 날 거래는 나중에 공시된 것부터, 그것도 같으면 받은 순서대로 줘요", () => {
+  it("같은 날 거래는 나중에 공시된 것부터, 그것도 같으면 받은 순서대로 준다", () => {
     const trades = parseInsiderTrades({
       data: [
         row("First", "2026-11-10", "S", -1, 10, { filingDate: "2026-11-11" }),
@@ -108,7 +108,7 @@ describe("Finnhub 내부자 거래 정리", () => {
     expect(trades.map((t) => t.name)).toEqual(["Newest", "Second", "First", "Third"]);
   });
 
-  it("응답이 비었거나 모양이 다르면 빈 목록이에요", () => {
+  it("응답이 비었거나 모양이 다르면 빈 목록이다", () => {
     expect(parseInsiderTrades(null)).toEqual([]);
     expect(parseInsiderTrades(undefined)).toEqual([]);
     expect(parseInsiderTrades({})).toEqual([]);
@@ -119,7 +119,7 @@ describe("Finnhub 내부자 거래 정리", () => {
 });
 
 describe("Finnhub 내부자 거래 요약", () => {
-  it("90일·365일 창의 양 끝 날짜를 포함하고, 그 밖과 미래 날짜는 빼요", () => {
+  it("90일·365일 창의 양 끝 날짜를 포함하고, 그 밖과 미래 날짜는 뺀다", () => {
     const s = summarizeInsiderTrades(
       [
         trade("Kim Alex", "2026-12-07", "P", 100, 10), // 오늘
@@ -142,7 +142,7 @@ describe("Finnhub 내부자 거래 요약", () => {
     expect(s.lastOpenMarketBuy).toBe("2026-12-07");
   });
 
-  it("공개시장 매수(P)·매도(S)만 따로 세고 나머지 코드는 건수만 남겨요", () => {
+  it("공개시장 매수(P)·매도(S)만 따로 세고 나머지 코드는 건수만 남긴다", () => {
     const s = summarizeInsiderTrades(
       [
         trade("Kim Alex", "2026-11-20", "P", 1_000, 24.5),
@@ -164,7 +164,7 @@ describe("Finnhub 내부자 거래 요약", () => {
     expect(s.last365d).toEqual(s.last90d);
   });
 
-  it("단가를 모르는 거래는 건수와 주식 수에만 넣고, 금액은 1달러 단위로 반올림해요", () => {
+  it("단가를 모르는 거래는 건수와 주식 수에만 넣고, 금액은 1달러 단위로 반올림한다", () => {
     const s = summarizeInsiderTrades(
       [
         { ...trade("Kim Alex", "2026-11-20", "S", 10), value: 100.4 },
@@ -180,7 +180,7 @@ describe("Finnhub 내부자 거래 요약", () => {
     ]);
   });
 
-  it("같은 사람은 이름의 대소문자·띄어쓰기가 달라도 한 명으로 세요", () => {
+  it("같은 사람은 이름의 대소문자·띄어쓰기가 달라도 한 명으로 센다", () => {
     const s = summarizeInsiderTrades(
       [trade("KIM ALEX", "2026-11-20", "P", 1), trade("Kim  Alex", "2026-11-21", "P", 1), trade("kim alex ", "2026-11-22", "P", 1)],
       NOW,
@@ -196,30 +196,30 @@ describe("Finnhub 내부자 거래 요약", () => {
     const lee = (date: string) => buy("Lee Jordan", date);
     const park = (date: string) => buy("Park Casey", date);
 
-    it("서로 다른 3명이 30일 간격 안에 사면 true 예요", () => {
+    it("서로 다른 3명이 30일 간격 안에 사면 true 다", () => {
       // 10월 1일 → 10월 31일 = 30일
       expect(cluster([kim("2026-10-01"), lee("2026-10-15"), park("2026-10-31")])).toBe(true);
     });
 
-    it("31일에 걸쳐 있으면 false 예요", () => {
+    it("31일에 걸쳐 있으면 false 다", () => {
       expect(cluster([kim("2026-10-01"), lee("2026-10-15"), park("2026-11-01")])).toBe(false);
     });
 
-    it("첫 매수가 아니라 어느 30일을 잡아도 3명이 모이면 true 예요", () => {
+    it("첫 매수가 아니라 어느 30일을 잡아도 3명이 모이면 true 다", () => {
       // Kim(0일) · Lee(20일) · Park(40일) · Choi(45일) → Lee~Choi 가 25일 안
       expect(cluster([kim("2026-08-01"), lee("2026-08-21"), park("2026-09-10"), buy("Choi Morgan", "2026-09-15")])).toBe(true);
       // Choi 가 없으면 어느 30일에도 2명뿐
       expect(cluster([kim("2026-08-01"), lee("2026-08-21"), park("2026-09-10")])).toBe(false);
     });
 
-    it("두 명이 여러 번 산 것, 매도, 보상으로 받은 주식은 세지 않아요", () => {
+    it("두 명이 여러 번 산 것, 매도, 보상으로 받은 주식은 세지 않는다", () => {
       expect(cluster([kim("2026-10-01"), lee("2026-10-02"), kim("2026-10-03")])).toBe(false);
       const sold = (name: string, date: string) => trade(name, date, "S", 1);
       expect(cluster([sold("Kim Alex", "2026-10-01"), sold("Lee Jordan", "2026-10-02"), sold("Park Casey", "2026-10-03")])).toBe(false);
       expect(cluster([kim("2026-10-01"), lee("2026-10-02"), trade("Park Casey", "2026-10-03", "A", 1)])).toBe(false);
     });
 
-    it("최근 365일 안의 매수만 봐요", () => {
+    it("최근 365일 안의 매수만 본다", () => {
       // 세 명 모두 365일 밖
       expect(cluster([kim("2025-10-01"), lee("2025-10-02"), park("2025-10-03")])).toBe(false);
       // 한 명이 365일 창 바로 밖(2025-12-06)
@@ -228,12 +228,12 @@ describe("Finnhub 내부자 거래 요약", () => {
       expect(cluster([kim("2025-12-07"), lee("2025-12-08"), park("2025-12-09")])).toBe(true);
     });
 
-    it("오늘보다 뒤 날짜로 적힌 매수는 세지 않아요", () => {
+    it("오늘보다 뒤 날짜로 적힌 매수는 세지 않는다", () => {
       expect(cluster([kim("2026-12-06"), lee("2026-12-07"), park("2026-12-08")])).toBe(false);
     });
   });
 
-  it("최근 365일의 매수·매도 가운데 금액이 큰 5건을 큰 순서로 골라요", () => {
+  it("최근 365일의 매수·매도 가운데 금액이 큰 5건을 큰 순서로 고른다", () => {
     const s = summarizeInsiderTrades(
       [
         trade("A", "2026-11-01", "S", 1_000), // 100,000
@@ -241,10 +241,10 @@ describe("Finnhub 내부자 거래 요약", () => {
         trade("C", "2026-09-01", "S", 5_000), // 500,000
         trade("D", "2026-08-01", "S", 200), // 20,000
         trade("E", "2026-07-01", "P", 4_000), // 400,000
-        trade("F", "2026-06-01", "S", 100), // 10,000 → 6번째라 빠져요
-        trade("G", "2026-05-01", "A", 90_000), // 기타 코드 → 빠져요
-        trade("H", "2026-04-01", "S", 90_000, null), // 단가를 몰라요 → 빠져요
-        trade("I", "2025-11-01", "S", 90_000), // 365일 밖 → 빠져요
+        trade("F", "2026-06-01", "S", 100), // 10,000 → 6번째라 빠진다
+        trade("G", "2026-05-01", "A", 90_000), // 기타 코드 → 빠진다
+        trade("H", "2026-04-01", "S", 90_000, null), // 단가를 모른다 → 빠진다
+        trade("I", "2025-11-01", "S", 90_000), // 365일 밖 → 빠진다
       ],
       NOW,
     );
@@ -257,12 +257,12 @@ describe("Finnhub 내부자 거래 요약", () => {
     ]);
   });
 
-  it("금액이 같으면 최근 거래를 먼저 골라요", () => {
+  it("금액이 같으면 최근 거래를 먼저 고른다", () => {
     const s = summarizeInsiderTrades([trade("Old", "2026-06-01", "S", 10), trade("New", "2026-11-01", "P", 10)], NOW);
     expect(s.largest.map((t) => t.name)).toEqual(["New", "Old"]);
   });
 
-  it("가장 최근 공개시장 매수일은 365일보다 오래됐어도 알려주고, 없으면 null 이에요", () => {
+  it("가장 최근 공개시장 매수일은 365일보다 오래됐어도 알려주고, 없으면 null 이다", () => {
     const old = summarizeInsiderTrades(
       [trade("Kim Alex", "2024-03-01", "P", 10), trade("Kim Alex", "2023-01-01", "P", 10), trade("Lee Jordan", "2026-11-01", "S", 10)],
       NOW,
@@ -271,11 +271,11 @@ describe("Finnhub 내부자 거래 요약", () => {
     expect(old.last365d.buys).toEqual(NONE);
 
     expect(summarizeInsiderTrades([trade("Lee Jordan", "2026-11-01", "S", 10)], NOW).lastOpenMarketBuy).toBeNull();
-    // 미래 날짜로 적힌 매수는 믿지 않아요
+    // 미래 날짜로 적힌 매수는 믿지 않는다
     expect(summarizeInsiderTrades([trade("Lee Jordan", "2027-01-01", "P", 10)], NOW).lastOpenMarketBuy).toBeNull();
   });
 
-  it("거래가 없으면 모두 0 이에요", () => {
+  it("거래가 없으면 모두 0 이다", () => {
     expect(summarizeInsiderTrades([], NOW)).toEqual({
       last90d: { buys: NONE, sells: NONE, otherCount: 0 },
       last365d: { buys: NONE, sells: NONE, otherCount: 0 },
@@ -285,7 +285,7 @@ describe("Finnhub 내부자 거래 요약", () => {
     });
   });
 
-  it("정리한 응답을 그대로 넣어 요약할 수 있어요", () => {
+  it("정리한 응답을 그대로 넣어 요약할 수 있다", () => {
     const trades = parseInsiderTrades({
       data: [
         row("Kim Alex", "2026-11-18", "P", 2_000, 25),
@@ -315,26 +315,26 @@ describe("Finnhub 내부자 거래 요약", () => {
 });
 
 describe("Finnhub 같은 업종 종목", () => {
-  it("대문자로 맞추고 자기 자신·중복·빈 값을 빼요", () => {
+  it("대문자로 맞추고 자기 자신·중복·빈 값을 뺀다", () => {
     expect(parsePeers(["AAPL", "DELL", "hpq", " wdc ", "DELL", "", 42, null], "aapl")).toEqual(["DELL", "HPQ", "WDC"]);
   });
 
-  it("자기 자신을 뺀 뒤 10개까지만 남겨요", () => {
+  it("자기 자신을 뺀 뒤 10개까지만 남긴다", () => {
     const others = Array.from({ length: 12 }, (_, i) => `T${i + 1}`);
     expect(parsePeers(["AAPL", ...others], "AAPL")).toEqual(others.slice(0, 10));
-    // 자기 자신이 목록 뒤쪽에 있어도 10개를 채워요
+    // 자기 자신이 목록 뒤쪽에 있어도 10개를 채운다
     expect(parsePeers([...others.slice(0, 10), "AAPL"], "AAPL")).toEqual(others.slice(0, 10));
   });
 
-  it("클래스 주식은 BRK-B 와 BRK.B 를 같은 종목으로 봐요", () => {
+  it("클래스 주식은 BRK-B 와 BRK.B 를 같은 종목으로 본다", () => {
     expect(parsePeers(["BRK.B", "JPM", "BRK.A"], "BRK-B")).toEqual(["JPM"]);
-    // 같은 회사의 다른 클래스는 경쟁사가 아니에요. 클래스 표시가 없는 종목은 그대로 둬요.
+    // 같은 회사의 다른 클래스는 경쟁사가 아니다. 클래스 표시가 없는 종목은 그대로 둔다.
     expect(parsePeers(["BRK.A", "BRK-A", "BF.B", "CODI"], "BRK.B")).toEqual(["BF.B", "CODI"]);
     expect(parsePeers(["GOOG", "META", "BRK.A"], "GOOGL")).toEqual(["GOOG", "META", "BRK.A"]);
     expect(parsePeers(["BRK-B", "JPM"], "BRK.B")).toEqual(["JPM"]);
   });
 
-  it("응답이 목록이 아니면 빈 목록이에요", () => {
+  it("응답이 목록이 아니면 빈 목록이다", () => {
     expect(parsePeers(null, "AAPL")).toEqual([]);
     expect(parsePeers({ error: "x" }, "AAPL")).toEqual([]);
   });
@@ -346,7 +346,7 @@ describe("Finnhub 클라이언트: 내부자 거래·같은 업종·시장 뉴�
     data: [row("Kim Alex", "2026-11-18", "P", 2_000, 25), row("Lee Jordan", "2026-08-03", "S", -10_000, 30), row("Zero Change", "2026-08-03", "M", 0, 5)],
   };
 
-  it("내부자 거래를 최근 365일로 묻고, 키는 헤더로 보내요", async () => {
+  it("내부자 거래를 최근 365일로 묻고, 키는 헤더로 보낸다", async () => {
     const { fetchImpl, requests } = fakeUsFetch({ "finnhub.io/api/v1/stock/insider-transactions": () => json(insiderBody) });
     const fh = new FinnhubClient("secret-key", fetchImpl, noSleep, 0);
     const trades = await fh.insiderTransactions("AAPL", NOW);
@@ -362,17 +362,17 @@ describe("Finnhub 클라이언트: 내부자 거래·같은 업종·시장 뉴�
     expect(requests[0]!.headers["X-Finnhub-Token"]).toBe("secret-key");
   });
 
-  it("내부자 거래를 볼 기간을 바꿀 수 있고, 클래스 주식은 점으로 물어봐요", async () => {
+  it("내부자 거래를 볼 기간을 바꿀 수 있고, 클래스 주식은 점으로 물어본다", async () => {
     const { fetchImpl, requests } = fakeUsFetch({ "finnhub.io/api/v1/stock/insider-transactions": () => json(insiderBody) });
     const fh = new FinnhubClient("k", fetchImpl, noSleep, 0);
     await fh.insiderTransactions("BRK-B", NOW, 90);
     expect(Object.fromEntries(new URL(requests[0]!.url).searchParams)).toEqual({ symbol: "BRK.B", from: "2026-09-08", to: "2026-12-07" });
   });
 
-  it("응답이 100건 한도에 걸렸는지 알려줘요", async () => {
+  it("응답이 100건 한도에 걸렸는지 알린다", async () => {
     let rows = 0;
     const { fetchImpl, requests } = fakeUsFetch({
-      // 첫 줄은 주식 수가 바뀌지 않아 버려지는 줄이에요
+      // 첫 줄은 주식 수가 바뀌지 않아 버려지는 줄이다
       "finnhub.io/api/v1/stock/insider-transactions": () =>
         json({ data: Array.from({ length: rows }, (_, i) => row(`Person ${i}`, "2026-11-18", i === 0 ? "M" : "S", i === 0 ? 0 : -10, 30)) }),
     });
@@ -382,7 +382,7 @@ describe("Finnhub 클라이언트: 내부자 거래·같은 업종·시장 뉴�
       return fh.insiderTransactionsPage("AAPL", NOW);
     };
 
-    // 버린 줄이 있어도, 받은 줄 수(100)로 판단해요
+    // 버린 줄이 있어도, 받은 줄 수(100)로 판단한다
     const full = await page(INSIDER_TRADES_PER_CALL);
     expect(full.trades).toHaveLength(99);
     expect(full.capped).toBe(true);
@@ -391,16 +391,16 @@ describe("Finnhub 클라이언트: 내부자 거래·같은 업종·시장 뉴�
     expect(fewer.trades).toHaveLength(98);
     expect(fewer.capped).toBe(false);
 
-    // 100건보다 많이 왔으면 한도가 걸리지 않은 응답이에요
+    // 100건보다 많이 왔으면 한도가 걸리지 않은 응답이다
     expect((await page(INSIDER_TRADES_PER_CALL + 1)).capped).toBe(false);
     expect((await page(0)).capped).toBe(false);
 
-    // 한 번만 요청해요 (다음 쪽을 알아서 더 받지 않아요)
+    // 한 번만 요청한다 (다음 쪽을 알아서 더 받지 않는다)
     expect(requests).toHaveLength(4);
     expect(Object.fromEntries(new URL(requests[0]!.url).searchParams)).toEqual({ symbol: "AAPL", from: "2025-12-07", to: "2026-12-07" });
   });
 
-  it("내부자 거래가 요금제로 막혀 있으면 그 자료만 실패하고, 이번 실행 동안 다시 묻지 않아요", async () => {
+  it("내부자 거래가 요금제로 막혀 있으면 그 자료만 실패하고, 이번 실행 동안 다시 묻지 않는다", async () => {
     const { fetchImpl, requests } = fakeUsFetch({
       "finnhub.io/api/v1/stock/insider-transactions": () => new Response("{}", { status: 403 }),
       "finnhub.io/api/v1/stock/peers": () => json(["AAPL", "DELL"]),
@@ -412,7 +412,7 @@ describe("Finnhub 클라이언트: 내부자 거래·같은 업종·시장 뉴�
     expect(await fh.peers("AAPL")).toEqual(["DELL"]);
   });
 
-  it("같은 업종 종목에서 자기 자신과 같은 회사의 다른 클래스를 빼고 돌려줘요", async () => {
+  it("같은 업종 종목에서 자기 자신과 같은 회사의 다른 클래스를 빼고 돌려준다", async () => {
     const { fetchImpl, requests } = fakeUsFetch({ "finnhub.io/api/v1/stock/peers": () => json(["BRK.B", "jpm", "BAC", "BRK.A"]) });
     const fh = new FinnhubClient("k", fetchImpl, noSleep, 0);
     expect(await fh.peers("BRK-B")).toEqual(["JPM", "BAC"]);
@@ -421,12 +421,12 @@ describe("Finnhub 클라이언트: 내부자 거래·같은 업종·시장 뉴�
     expect(Object.fromEntries(url.searchParams)).toEqual({ symbol: "BRK.B" });
   });
 
-  it("같은 업종 종목 응답이 목록이 아니면 빈 목록이에요", async () => {
+  it("같은 업종 종목 응답이 목록이 아니면 빈 목록이다", async () => {
     const { fetchImpl } = fakeUsFetch({ "finnhub.io/api/v1/stock/peers": () => json({}) });
     expect(await new FinnhubClient("k", fetchImpl, noSleep, 0).peers("AAPL")).toEqual([]);
   });
 
-  it("시장 뉴스는 general 분류로 받아서 종목 뉴스와 같은 방식으로 골라요", async () => {
+  it("시장 뉴스는 general 분류로 받아서 종목 뉴스와 같은 방식으로 고른다", async () => {
     const at = (iso: string) => Math.floor(Date.parse(iso) / 1000);
     const story = (id: number, datetime: number, headline: string, source: string) => ({
       category: "top news",
@@ -440,10 +440,10 @@ describe("Finnhub 클라이언트: 내부자 거래·같은 업종·시장 뉴�
       url: `https://example.com/${id}`,
     });
     const body = [
-      story(1, at("2026-11-20T09:00:00Z"), "Old market story", "CNBC"), // 3일보다 오래됨 → 빠져요
+      story(1, at("2026-11-20T09:00:00Z"), "Old market story", "CNBC"), // 3일보다 오래됨 → 빠진다
       story(2, at("2026-12-06T09:00:00Z"), "Chipmakers rally on demand outlook", "CNBC"),
       story(4, at("2026-12-07T14:00:00Z"), "Fed holds rates steady", "Reuters"),
-      story(3, at("2026-12-07T13:00:00Z"), "Fed  holds RATES steady", "MarketWatch"), // 같은 제목 → 빠져요
+      story(3, at("2026-12-07T13:00:00Z"), "Fed  holds RATES steady", "MarketWatch"), // 같은 제목 → 빠진다
     ];
     const { fetchImpl, requests } = fakeUsFetch({ "finnhub.io/api/v1/news": () => json(body) });
     const fh = new FinnhubClient("k", fetchImpl, noSleep, 0);
@@ -464,11 +464,11 @@ describe("Finnhub 클라이언트: 내부자 거래·같은 업종·시장 뉴�
     expect(Object.fromEntries(url.searchParams)).toEqual({ category: "general" });
     expect(requests[0]!.headers["X-Finnhub-Token"]).toBe("k");
 
-    // 개수 제한도 종목 뉴스처럼 지켜요
+    // 개수 제한도 종목 뉴스처럼 지킨다
     expect(await fh.marketNews({ lookbackDays: 3, limit: 1, now: NOW })).toHaveLength(1);
   });
 
-  it("시장 뉴스를 0건 달라고 하면 요청하지 않고, 응답이 목록이 아니면 빈 목록이에요", async () => {
+  it("시장 뉴스를 0건 달라고 하면 요청하지 않고, 응답이 목록이 아니면 빈 목록이다", async () => {
     const { fetchImpl, requests } = fakeUsFetch({ "finnhub.io/api/v1/news": () => json({ error: "x" }) });
     const fh = new FinnhubClient("k", fetchImpl, noSleep, 0);
     expect(await fh.marketNews({ lookbackDays: 14, limit: 0, now: NOW })).toEqual([]);

@@ -17,7 +17,7 @@ interface SentRequest {
   messages: { role: string; content: { type: string; text: string; cache_control?: { type: string } }[] }[];
 }
 
-/** 순서대로 답하는 가짜 Claude. 받은 요청을 모아둬요. */
+/** 순서대로 답하는 가짜 Claude. 받은 요청을 모아 둔다. */
 function fakeClient(replies: Reply[]) {
   const requests: SentRequest[] = [];
   const client = {
@@ -37,7 +37,7 @@ function fakeClient(replies: Reply[]) {
                 usage: {
                   input_tokens: 1_000,
                   output_tokens: 2_000,
-                  // 첫 호출은 자료를 캐시에 쓰고, 다음 호출부터는 캐시에서 읽어요
+                  // 첫 호출은 자료를 캐시에 쓰고, 다음 호출부터는 캐시에서 읽는다
                   cache_creation_input_tokens: first ? 40_000 : 0,
                   cache_read_input_tokens: first ? 0 : 40_000,
                   iterations: [],
@@ -70,7 +70,7 @@ const bear = decision([["INTC", 0.05]]);
 const final = decision([["INTC", 0.25]]);
 
 describe("ClaudeAnalyst 토론 (강세 → 약세 → 매니저)", () => {
-  it("세 역할을 차례로 부르고, 자료 블록과 설정을 똑같이 둬서 캐시를 같이 써요", async () => {
+  it("세 역할을 차례로 부르고, 자료 블록과 설정을 똑같이 둬서 캐시를 같이 쓴다", async () => {
     const { client, requests } = fakeClient([bull, bear, final]);
     const out = await new ClaudeAnalyst({ ...opts, client }).decide(input());
 
@@ -103,7 +103,7 @@ describe("ClaudeAnalyst 토론 (강세 → 약세 → 매니저)", () => {
     expect(task(r3)).toContain(`<bear_case>\n${JSON.stringify(bear)}\n</bear_case>`);
   });
 
-  it("토큰과 비용을 세 번 호출 모두 합쳐요 (캐시 읽기는 싸게, 쓰기는 조금 비싸게)", async () => {
+  it("토큰과 비용을 세 번 호출 모두 합친다 (캐시 읽기는 싸게, 쓰기는 조금 비싸게)", async () => {
     const { client } = fakeClient([bull, bear, final]);
     const out = await new ClaudeAnalyst({ ...opts, client }).decide(input());
     expect(out.usage).toEqual({ inputTokens: 3_000, outputTokens: 6_000, cacheReadTokens: 80_000, cacheWriteTokens: 40_000 });
@@ -112,7 +112,7 @@ describe("ClaudeAnalyst 토론 (강세 → 약세 → 매니저)", () => {
     expect(estimateCostUsd("unknown-model", out.usage)).toBeNull();
   });
 
-  it("연구원 한쪽이 답하지 않아도 매니저가 나머지로 결정해요", async () => {
+  it("연구원 한쪽이 답하지 않아도 매니저가 나머지로 결정한다", async () => {
     const { client, requests } = fakeClient(["refusal", new Anthropic.APIError(500, undefined, "서버 오류", undefined), final]);
     const out = await new ClaudeAnalyst({ ...opts, client }).decide(input());
     expect(out.decision).toEqual(final);
@@ -124,7 +124,7 @@ describe("ClaudeAnalyst 토론 (강세 → 약세 → 매니저)", () => {
     expect(out.calls).toBe(2);
   });
 
-  it("매니저가 답하지 않으면 실패로 보고, 그때까지 쓴 비용을 알려줘요", async () => {
+  it("매니저가 답하지 않으면 실패로 보고, 그때까지 쓴 비용을 알려 준다", async () => {
     const { client } = fakeClient([bull, bear, "refusal"]);
     const err = await new ClaudeAnalyst({ ...opts, client }).decide(input()).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(AnalystError);
@@ -132,13 +132,13 @@ describe("ClaudeAnalyst 토론 (강세 → 약세 → 매니저)", () => {
     expect((err as AnalystError).spentUsd).toBeGreaterThan(0);
   });
 
-  it("인증 정보가 없으면 연구원 단계에서 바로 멈춰요", async () => {
+  it("인증 정보가 없으면 연구원 단계에서 바로 멈춘다", async () => {
     const { client, requests } = fakeClient([new Anthropic.CredentialsError("없음")]);
     await expect(new ClaudeAnalyst({ ...opts, client }).decide(input())).rejects.toThrow(/ant auth login/);
     expect(requests).toHaveLength(1);
   });
 
-  it("debate 를 끄면 매니저 혼자 한 번에 결정해요", async () => {
+  it("debate 를 끄면 매니저 혼자 한 번에 결정한다", async () => {
     const { client, requests } = fakeClient([final]);
     const out = await new ClaudeAnalyst({ ...opts, debate: false, client }).decide(input());
     expect(requests).toHaveLength(1);

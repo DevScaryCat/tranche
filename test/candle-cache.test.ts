@@ -36,7 +36,7 @@ function fakeBroker(history: Candle[]) {
 const now = new Date("2026-12-08T00:00:00Z");
 
 describe("장기 일봉 저장", () => {
-  it("처음엔 전체를 받아 저장하고, 다음부터는 최근 일봉에 저장분을 이어 붙여요", async () => {
+  it("처음엔 전체를 받아 저장하고, 다음부터는 최근 일봉에 저장분을 이어 붙인다", async () => {
     const dir = await mkdtemp(join(tmpdir(), "candles-"));
     const broker = fakeBroker(bars(0, 999));
 
@@ -45,27 +45,27 @@ describe("장기 일봉 저장", () => {
     expect(first.candles).toHaveLength(1000);
     expect(broker.calls).toHaveLength(1);
 
-    // 다음 날: 일봉이 하나 늘었어요. 전체를 다시 받지 않아요.
+    // 다음 날: 일봉이 하나 늘었다. 전체를 다시 받지 않는다.
     const second = await loadLongCandles(broker, "INTC", bars(701, 1000), dir, now);
     expect(second.refetched).toBe(false);
     expect(broker.calls).toHaveLength(1);
     expect(second.candles).toHaveLength(1001);
     expect(second.candles[0]!.closePrice).toBe("1100");
     expect(second.candles.at(-1)!.closePrice).toBe("100");
-    // 날짜가 겹치거나 빠진 데 없이 이어져요
+    // 날짜가 겹치거나 빠진 데 없이 이어진다
     const days = second.candles.map((c) => c.timestamp.slice(0, 10));
     expect(new Set(days).size).toBe(days.length);
   });
 
-  it("최근 며칠은 저장하지 않아요 (장중에 받은 오늘 일봉은 종가가 아직 바뀌니까요)", async () => {
+  it("최근 며칠은 저장하지 않는다 (장중에 받은 오늘 일봉은 종가가 아직 바뀌기 때문)", async () => {
     const dir = await mkdtemp(join(tmpdir(), "candles-"));
     await loadLongCandles(fakeBroker(bars(0, 99)), "BRK.B", bars(0, 99), dir, now);
     const saved = JSON.parse(await readFile(join(dir, "candles-BRK.B.json"), "utf8")) as { bars: { c: number }[] };
     expect(saved.bars).toHaveLength(95);
-    expect(saved.bars[0]!.c).toBe(194); // 최신 5개(195~199)는 빠져요
+    expect(saved.bars[0]!.c).toBe(194); // 최신 5개(195~199)는 빠진다
   });
 
-  it("액면분할로 과거 가격이 바뀌었으면 전체를 다시 받아요", async () => {
+  it("액면분할로 과거 가격이 바뀌었으면 전체를 다시 받는다", async () => {
     const dir = await mkdtemp(join(tmpdir(), "candles-"));
     await loadLongCandles(fakeBroker(bars(0, 999)), "AAA", bars(700, 999), dir, now);
 
@@ -76,7 +76,7 @@ describe("장기 일봉 저장", () => {
     expect(out.candles.at(-1)!.closePrice).toBe("50");
   });
 
-  it("저장분이 너무 오래돼 최근 일봉과 이어지지 않으면 전체를 다시 받아요", async () => {
+  it("저장분이 너무 오래돼 최근 일봉과 이어지지 않으면 전체를 다시 받는다", async () => {
     const dir = await mkdtemp(join(tmpdir(), "candles-"));
     await loadLongCandles(fakeBroker(bars(0, 399)), "AAA", bars(100, 399), dir, now);
     const later = fakeBroker(bars(0, 1999));
@@ -90,7 +90,7 @@ describe("장기 일봉 저장", () => {
     expect(mergeBars(bars(50, 99), cached)).toHaveLength(100);
     expect(mergeBars(bars(200, 250), cached)).toBeNull();
     expect(mergeBars(bars(50, 99, 0.99), cached)).toBeNull();
-    // 반올림 수준의 차이는 같은 값으로 봐요
+    // 반올림 수준의 차이는 같은 값으로 본다
     expect(mergeBars(bars(50, 99, 1.0005), cached)).not.toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-// 웹 조사 → 판단 → 나눠 사기 → 복기 기록까지 한 번에 도는지 보는 테스트. 네트워크를 쓰지 않아요.
+// 웹 조사 → 판단 → 나눠 사기 → 복기 기록까지 한 번에 도는지 보는 테스트. 네트워크를 쓰지 않는다.
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import { buildUserMessage } from "../src/ai/analyst";
@@ -41,7 +41,7 @@ class FakeResearcher implements Researcher {
   }
 }
 
-/** 부른 순서를 적어 두는 가짜 Alpha Vantage. budget 번을 넘겨 부르면 하루 한도에 걸린 것처럼 실패해요. */
+/** 부른 순서를 적어 두는 가짜 Alpha Vantage. budget 번을 넘겨 부르면 하루 한도에 걸린 것처럼 실패한다. */
 class FakeAlphaVantage {
   readonly calls: string[] = [];
   constructor(private readonly budget = Number.POSITIVE_INFINITY) {}
@@ -70,7 +70,7 @@ async function setup(
     researcher?: Researcher | null;
     buyingPower?: number;
     alphaVantage?: FakeAlphaVantage;
-    /** SPY 일봉이 하루 전마다 이만큼 낮았다고 봐요 (음수면 SPY 가 내려온 하락장) */
+    /** SPY 일봉이 하루 전마다 이만큼 낮았다고 본다 (음수면 SPY 가 내려온 하락장) */
     spyDrift?: number;
   } = {},
 ) {
@@ -114,7 +114,7 @@ async function setup(
 }
 
 describe("AI 웹 조사", () => {
-  it("종목과 시장 전체를 조사해서 AI 에게 넘기고, 비용을 이번 달 합계에 더하고, 리포트에 실어요", async () => {
+  it("종목과 시장 전체를 조사해서 AI 에게 넘기고, 비용을 이번 달 합계에 더하고, 리포트에 싣는다", async () => {
     const researcher = new FakeResearcher();
     const t = await setup({ researcher });
     const out = await runCycle(t.strategy, t.deps, { live: false });
@@ -146,12 +146,12 @@ describe("AI 웹 조사", () => {
     expect(report).toContain("## AI 웹 조사 메모");
     expect(report).toContain("<summary>애플 (AAPL) — 검색 5회 · 페이지 2개 읽음</summary>");
     expect(report).toContain("<summary>미국 주식 시장 전체 — 검색 5회");
-    // 메모 안의 소제목은 리포트 제목과 섞이지 않게 내려 써요
+    // 메모 안의 소제목은 리포트 제목과 섞이지 않게 내려 쓴다
     expect(report).toContain("##### 최근 사건");
     expect(report).toContain("AAPL 기사 — <https://example.com/AAPL>");
   });
 
-  it("조사 일부가 실패하면 실패한 종목을 AI 와 리포트에 알리고 판단은 계속해요", async () => {
+  it("조사 일부가 실패하면 실패한 종목을 AI 와 리포트에 알리고 판단은 계속한다", async () => {
     const t = await setup({ researcher: new FakeResearcher("partial") });
     const out = await runCycle(t.strategy, t.deps, { live: false });
     expect(out.status).toBe("DONE");
@@ -167,7 +167,7 @@ describe("AI 웹 조사", () => {
     expect(report).toContain("- 마이크로소프트 (MSFT): 조사하지 못했어요");
   });
 
-  it("조사가 통째로 실패해도 가진 자료만으로 판단해요", async () => {
+  it("조사가 통째로 실패해도 가진 자료만으로 판단한다", async () => {
     const t = await setup({ researcher: new FakeResearcher(new Error("연결이 끊겼어요")) });
     const out = await runCycle(t.strategy, t.deps, { live: false });
     expect(out.status).toBe("DONE");
@@ -178,19 +178,19 @@ describe("AI 웹 조사", () => {
     expect(report).not.toContain("## AI 웹 조사 메모");
   });
 
-  it("시장 전체 조사는 끌 수 있어요. 판단하지 않는 날에는 조사도 하지 않아요", async () => {
+  it("시장 전체 조사는 끌 수 있다. 판단하지 않는 날에는 조사도 하지 않는다", async () => {
     const researcher = new FakeResearcher();
     const t = await setup({ researcher, strategy: { ai: { research: { market: false } } } });
     await runCycle(t.strategy, t.deps, { live: false });
     expect(researcher.calls[0]!.map((s) => s.subject)).toEqual(["AAPL", "MSFT"]);
 
-    // 다음 날: 주기가 안 돼서 쉬어요 (조사 비용도 안 들어요)
+    // 다음 날: 주기가 안 돼서 쉰다 (조사 비용도 안 든다)
     t.clock.now = new Date(TUE_0035.getTime() + DAY);
     expect((await runCycle(t.strategy, t.deps, { live: false })).status).toBe("SKIPPED");
     expect(researcher.calls).toHaveLength(1);
   });
 
-  it("AI 판단이 실패해도 조사에 쓴 비용은 합계에 남아요", async () => {
+  it("AI 판단이 실패해도 조사에 쓴 비용은 합계에 남는다", async () => {
     const t = await setup({ researcher: new FakeResearcher() });
     t.analyst.next = new Error("AI 가 답하지 않았어요");
     const out = await runCycle(t.strategy, t.deps, { live: false });
@@ -203,12 +203,12 @@ describe("AI 웹 조사", () => {
 });
 
 describe("나눠 사기", () => {
-  it("한 번 판단에 종목당 정해진 폭까지만 올리고, AI 가 원한 비중을 다음 판단에 알려줘요", async () => {
+  it("한 번 판단에 종목당 정해진 폭까지만 올리고, AI 가 원한 비중을 다음 판단에 알린다", async () => {
     const t = await setup({ strategy: { maxBuyStepPerDecision: 0.15 } });
     const out = await runCycle(t.strategy, t.deps, { live: true });
     expect(out.status).toBe("DONE");
 
-    // AI 는 40%씩 원했지만 이번엔 15%씩만 사요
+    // AI 는 40%씩 원했지만 이번엔 15%씩만 산다
     expect(t.analyst.inputs[0]!.constraints.maxBuyStep).toBe(0.15);
     expect(t.broker.orders).toEqual([
       expect.objectContaining({ symbol: "AAPL", side: "BUY", orderAmount: "15.00" }),
@@ -223,7 +223,7 @@ describe("나눠 사기", () => {
       expect.objectContaining({ symbol: "MSFT", target_weight: 0.15, ai_weight: 0.4 }),
     ]);
 
-    // 일주일 뒤 같은 판단: 지금 비중(약 15%)에서 다시 15%p 를 더 사요
+    // 일주일 뒤 같은 판단: 지금 비중(약 15%)에서 다시 15%p 를 더 산다
     t.clock.now = new Date(TUE_0035.getTime() + 7 * DAY);
     expect((await runCycle(t.strategy, t.deps, { live: true })).status).toBe("DONE");
     expect(t.analyst.inputs[1]!.previous?.positions[0]).toMatchObject({ symbol: "AAPL", target_weight: 0.15, ai_weight: 0.4 });
@@ -235,8 +235,8 @@ describe("나눠 사기", () => {
     }
   });
 
-  it("계좌가 작아서 정해진 폭이 최소 주문 금액에 못 미치면, 최소 주문 금액만큼은 살 수 있게 해요", async () => {
-    // 쓸 수 있는 돈 $9.99, 한 번에 5%p → $0.50 라서 그대로면 미국 최소 주문($1)에 걸려 아무것도 못 사요
+  it("계좌가 작아서 정해진 폭이 최소 주문 금액에 못 미치면, 최소 주문 금액만큼은 살 수 있게 한다", async () => {
+    // 쓸 수 있는 돈 $9.99, 한 번에 5%p → $0.50 라서 그대로면 미국 최소 주문($1)에 걸려 아무것도 못 산다
     const t = await setup({ buyingPower: 9.99, strategy: { maxBuyStepPerDecision: 0.05, minTradeAmount: 1 } });
     const out = await runCycle(t.strategy, t.deps, { live: true });
     expect(out.status).toBe("DONE");
@@ -250,7 +250,7 @@ describe("나눠 사기", () => {
     }
   });
 
-  it("나눠 사기를 끄면(1) 한 번에 목표 비중까지 사요", async () => {
+  it("나눠 사기를 끄면(1) 한 번에 목표 비중까지 산다", async () => {
     const t = await setup();
     await runCycle(t.strategy, t.deps, { live: true });
     expect(t.analyst.inputs[0]!.constraints.maxBuyStep).toBeUndefined();
@@ -259,18 +259,18 @@ describe("나눠 사기", () => {
 });
 
 describe("변동성 상한", () => {
-  // 하루씩 번갈아 8% 출렁이는 종목: 연 변동성이 아주 커서 변동성 상한이 낮게 잡혀요
+  // 하루씩 번갈아 8% 출렁이는 종목: 연 변동성이 아주 커서 변동성 상한이 낮게 잡힌다
   const wild = { symbol: "WILD", name: "출렁전자", price: 100, currency: "USD" as const, noise: 0.08 };
 
   async function holdThenReview(sellOnVolatilityCap: boolean) {
     const t = await setup({ strategy: { universe: ["AAPL", "WILD"], sellOnVolatilityCap, maxRiskPerStock: 0 } });
     t.broker.stocks.set("WILD", wild);
     t.analyst.next = decision([["WILD", 0.3]]);
-    // 처음엔 변동성 상한 없이(maxRiskPerStock 0) 30% 를 사요
+    // 처음엔 변동성 상한 없이(maxRiskPerStock 0) 30% 를 산다
     await runCycle(t.strategy, t.deps, { live: true });
     expect(t.broker.orders).toHaveLength(1);
 
-    // 일주일 뒤 변동성 상한을 켜고 다시 판단해요. AI 는 40% 로 더 늘리고 싶어 해요.
+    // 일주일 뒤 변동성 상한을 켜고 다시 판단한다. AI 는 40% 로 더 늘리고 싶어 한다.
     t.clock.now = new Date(TUE_0035.getTime() + 7 * DAY);
     t.analyst.next = decision([["WILD", 0.4]]);
     const strategy = testStrategy({
@@ -289,7 +289,7 @@ describe("변동성 상한", () => {
     return { t, out, cap };
   }
 
-  it("sellOnVolatilityCap 이 false 면 상한을 넘은 보유 종목을 팔지 않고, 더 사지만 않아요", async () => {
+  it("sellOnVolatilityCap 이 false 면 상한을 넘은 보유 종목을 팔지 않고, 더 사지만 않는다", async () => {
     const { t, out } = await holdThenReview(false);
     expect(t.broker.orders).toHaveLength(1); // 추가 주문 없음
     expect(t.analyst.inputs[1]!.constraints.sellOnVolatilityCap).toBe(false);
@@ -297,7 +297,7 @@ describe("변동성 상한", () => {
     expect(report).toContain("이미 넘어서 더 사지 않아요");
   });
 
-  it("sellOnVolatilityCap 이 true 면 상한까지 줄여요 (예전 방식)", async () => {
+  it("sellOnVolatilityCap 이 true 면 상한까지 줄인다 (예전 방식)", async () => {
     const { t } = await holdThenReview(true);
     expect(t.broker.orders).toHaveLength(2);
     expect(t.broker.orders[1]).toMatchObject({ symbol: "WILD", side: "SELL" });
@@ -305,7 +305,7 @@ describe("변동성 상한", () => {
 });
 
 describe("지난 판단 복기", () => {
-  it("판단할 때마다 그때의 비중·가격·기준 지수·기대 수익률을 남기고, 다음 판단 때 그 뒤 성과를 AI 에게 알려줘요", async () => {
+  it("판단할 때마다 그때의 비중·가격·기준 지수·기대 수익률을 남기고, 다음 판단 때 그 뒤 성과를 AI 에게 알린다", async () => {
     const t = await setup();
     const withScenarios = decision([["AAPL", 0.4], ["MSFT", 0.3]]);
     withScenarios.positions[0]!.scenarios = [
@@ -368,7 +368,7 @@ describe("지난 판단 복기", () => {
       excessReturn: 0.08,
       expected3yThen: 0.2,
     });
-    // 처음 담은 두 종목 가운데 애플만 SPY 를 이겼어요
+    // 처음 담은 두 종목 가운데 애플만 SPY 를 이겼다
     expect(track.scorecard).toEqual({ minDays: 30, adds: 2, addsBeat: 1, cuts: 0, cutsLagged: 0, passes: 0, passesBeat: 0 });
 
     const message = buildUserMessage(t.analyst.inputs[1]!);
@@ -384,7 +384,7 @@ describe("지난 판단 복기", () => {
     expect(state.live?.history).toHaveLength(2);
   });
 
-  it("주문을 내지 않는 실행(실전 스위치 꺼짐)의 기록은 실전 기록과 섞이지 않아요", async () => {
+  it("주문을 내지 않는 실행(실전 스위치 꺼짐)의 기록은 실전 기록과 섞이지 않는다", async () => {
     const t = await setup();
     await runCycle(t.strategy, t.deps, { live: false });
     const state = await loadState(t.paths.state);
@@ -394,13 +394,13 @@ describe("지난 판단 복기", () => {
 });
 
 describe("Alpha Vantage 자료 받는 순서", () => {
-  it("종목별이 아니라 자료 종류별로 받아요: 추정치 → 실적 설명회 원문 → 기관 보유. ETF 는 건너뛰어요", async () => {
+  it("종목별이 아니라 자료 종류별로 받는다: 추정치 → 실적 설명회 원문 → 기관 보유. ETF 는 건너뛴다", async () => {
     const av = new FakeAlphaVantage();
     const t = await setup({ alphaVantage: av, strategy: { universe: ["AAPL", "QQQ", "MSFT"] } });
     const out = await runCycle(t.strategy, t.deps, { live: false });
     expect(out.status).toBe("DONE");
 
-    // 실적 자료가 없으면 달력 기준으로 가장 최근에 끝난 분기부터 물어봐요. 원문은 넉넉한 길이로 받아요
+    // 실적 자료가 없으면 달력 기준으로 가장 최근에 끝난 분기부터 물어본다. 원문은 넉넉한 길이로 받는다
     expect(av.calls).toEqual([
       "estimates:AAPL",
       "estimates:MSFT",
@@ -422,7 +422,7 @@ describe("Alpha Vantage 자료 받는 순서", () => {
     expect(message).toContain('"institutional_holdings"');
   });
 
-  it("하루 요청이 모자라면 추정치부터 채우고, 못 받은 자료는 종목별로 알려요", async () => {
+  it("하루 요청이 모자라면 추정치부터 채우고, 못 받은 자료는 종목별로 알린다", async () => {
     const av = new FakeAlphaVantage(3);
     const t = await setup({ alphaVantage: av });
     const out = await runCycle(t.strategy, t.deps, { live: false });
@@ -432,12 +432,12 @@ describe("Alpha Vantage 자료 받는 순서", () => {
     const dossiers = t.analyst.inputs[0]!.dossiers;
     const aapl = dossiers.find((d) => d.symbol === "AAPL")!;
     const msft = dossiers.find((d) => d.symbol === "MSFT")!;
-    // 두 종목 모두 추정치는 받았어요
+    // 두 종목 모두 추정치는 받았다
     expect(aapl.us?.estimates).not.toBeNull();
     expect(msft.us?.estimates).not.toBeNull();
     expect(aapl.us?.transcript).not.toBeNull();
     expect(msft.us?.transcript).toBeNull();
-    // (이 테스트는 Finnhub·SEC 없이 돌려서 그 안내도 함께 적혀요. Alpha Vantage 쪽만 봐요.)
+    // (이 테스트는 Finnhub·SEC 없이 돌려서 그 안내도 함께 적힌다. Alpha Vantage 쪽만 본다.)
     const avIssues = (issues: string[]) => issues.filter((x) => x.includes("Alpha Vantage"));
     expect(avIssues(aapl.dataIssues)).toEqual(["기관 보유 현황(Alpha Vantage) 실패: 오늘 쓸 수 있는 Alpha Vantage 요청을 다 썼어요. 내일 다시 받아요"]);
     expect(avIssues(msft.dataIssues)).toEqual([
@@ -448,7 +448,7 @@ describe("Alpha Vantage 자료 받는 순서", () => {
 });
 
 describe("시장 국면", () => {
-  it("기준 지수(SPY)가 200일선 위면 상승장으로 매겨 AI 와 리포트에 알리고, 나눠 사기 폭은 그대로 둬요", async () => {
+  it("기준 지수(SPY)가 200일선 위면 상승장으로 매겨 AI 와 리포트에 알리고, 나눠 사기 폭은 그대로 둔다", async () => {
     const t = await setup({ strategy: { maxBuyStepPerDecision: 0.3 } });
     expect((await runCycle(t.strategy, t.deps, { live: true })).status).toBe("DONE");
     const input = t.analyst.inputs[0]!;
@@ -463,8 +463,8 @@ describe("시장 국면", () => {
     expect(out).toContain("- 시장 국면: **상승장** — SPY 가 200일선보다");
   });
 
-  it("하락장이면 코드가 나눠 사기 폭을 줄이고(기본 절반), 그 사실을 AI 와 리포트에 알려요", async () => {
-    // SPY 가 하루에 0.2%씩 내려와서 200일선보다 한참 아래예요
+  it("하락장이면 코드가 나눠 사기 폭을 줄이고(기본 절반), 그 사실을 AI 와 리포트에 알린다", async () => {
+    // SPY 가 하루에 0.2%씩 내려와서 200일선보다 한참 아래다
     const t = await setup({ spyDrift: -0.002, strategy: { maxBuyStepPerDecision: 0.3 } });
     const out = await runCycle(t.strategy, t.deps, { live: true });
     expect(out.status).toBe("DONE");
@@ -473,14 +473,14 @@ describe("시장 국면", () => {
     expect(input.constraints.maxBuyStep).toBeCloseTo(0.15, 6);
     expect(input.regimeNote).toBe("하락장이라 나눠 사기 폭을 30%p 에서 15%p 로 줄였어요");
     expect(buildUserMessage(input)).toContain('"code_adjustment":"하락장이라 나눠 사기 폭을 30%p 에서 15%p 로 줄였어요"');
-    // AI 는 40%씩 원했지만 하락장이라 이번엔 15%씩만 사요
+    // AI 는 40%씩 원했지만 하락장이라 이번엔 15%씩만 산다
     expect(t.broker.orders.map((o) => ("orderAmount" in o ? o.orderAmount : null))).toEqual(["15.00", "15.00"]);
     const report = await readFile(out.reportPath!, "utf8");
     expect(report).toContain("- 시장 국면: **하락장**");
     expect(report).toContain("  - 하락장이라 나눠 사기 폭을 30%p 에서 15%p 로 줄였어요");
   });
 
-  it("bearMarketBuyStepFactor 가 1 이면 하락장에서도 나눠 사기 폭을 그대로 둬요", async () => {
+  it("bearMarketBuyStepFactor 가 1 이면 하락장에서도 나눠 사기 폭을 그대로 둔다", async () => {
     const t = await setup({ spyDrift: -0.002, strategy: { maxBuyStepPerDecision: 0.3, bearMarketBuyStepFactor: 1 } });
     await runCycle(t.strategy, t.deps, { live: true });
     expect(t.analyst.inputs[0]!.regime?.kind).toBe("bear");
@@ -490,7 +490,7 @@ describe("시장 국면", () => {
 });
 
 describe("반성 메모", () => {
-  it("매니저가 정리한 교훈을 남겨 다음 판단 때 건네고, 리포트에도 실어요", async () => {
+  it("매니저가 정리한 교훈을 남겨 다음 판단 때 건네고, 리포트에도 싣는다", async () => {
     const t = await setup();
     const first = decision([["AAPL", 0.4], ["MSFT", 0.4]]);
     first.lessons = ["선행 신호가 좋아지는데 실적만 기다리면 늦어요 → 작게라도 먼저 사요 (12/8 첫 판단)"];
@@ -506,7 +506,7 @@ describe("반성 메모", () => {
     expect(report1).toContain("**AI 가 스스로 정리한 교훈** (다음 판단 때 다시 봐요)");
     expect(report1).toContain("- 선행 신호가 좋아지는데 실적만 기다리면 늦어요");
 
-    // 일주일 뒤: 지난 교훈을 받고, 이번엔 새로 정리한 게 없어서(빈 목록) 지난 교훈을 그대로 둬요
+    // 일주일 뒤: 지난 교훈을 받고, 이번엔 새로 정리한 게 없어서(빈 목록) 지난 교훈을 그대로 둔다
     t.clock.now = new Date(TUE_0035.getTime() + 7 * DAY);
     t.analyst.next = decision([["AAPL", 0.4], ["MSFT", 0.4]]);
     expect((await runCycle(t.strategy, t.deps, { live: true })).status).toBe("DONE");
@@ -517,7 +517,7 @@ describe("반성 메모", () => {
     expect(message).toContain("실적만 기다리면 늦어요");
     state = await loadState(t.paths.state);
     expect(state.live?.lessons?.items).toEqual(first.lessons);
-    // 실전과 시험 실행의 교훈은 따로 둬요
+    // 실전과 시험 실행의 교훈은 따로 둔다
     expect(state.dry?.lessons).toBeUndefined();
   });
 });

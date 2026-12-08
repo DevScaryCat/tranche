@@ -1,6 +1,6 @@
-// 시장 국면: 기준 지수(SPY)의 추세와 시장의 공포 정도로 지금이 상승장·조정장·하락장 중 어디인지 코드가 매겨요.
-// 장기 검증 연구(FINSABER, KDD 2026)에서 AI 투자 전략은 상승장에선 지나치게 보수적이고 하락장에선 위험 관리가 약했어요.
-// 그래서 국면을 AI 에게 알려 주고, 하락장에선 코드가 나눠 사기 폭을 줄여 더 내려갈 때 살 현금을 남겨요.
+// 시장 국면: 기준 지수(SPY)의 추세와 시장의 공포 정도로 지금이 상승장·조정장·하락장 중 어디인지 코드가 매긴다.
+// 장기 검증 연구(FINSABER, KDD 2026)에서 AI 투자 전략은 상승장에선 지나치게 보수적이고 하락장에선 위험 관리가 약했다.
+// 그래서 국면을 AI 에게 알려 주고, 하락장에선 코드가 나눠 사기 폭을 줄여 더 내려갈 때 살 현금을 남긴다.
 import type { PriceStats } from "../data/indicators";
 import { roundTo } from "../util";
 
@@ -26,7 +26,7 @@ export interface MarketRegime {
   reasons: string[];
 }
 
-/** 200일선보다 이만큼 아래면, 공포 지표가 높지 않아도 하락장으로 봐요 */
+/** 200일선보다 이만큼 아래면, 공포 지표가 높지 않아도 하락장으로 본다 */
 const DEEP_BELOW_MA200 = -0.08;
 /** 52주 고점에서 이만큼 빠지면 하락장 (흔히 쓰는 약세장 기준 -20%) */
 const BEAR_DRAWDOWN = -0.2;
@@ -36,7 +36,7 @@ const HIGH_VIX = 30;
 const HIGH_STRESS = 60;
 
 /**
- * 기준 지수의 가격 통계와 VIX·시장 긴장도로 국면을 매겨요. 200일선을 계산할 수 없으면 null.
+ * 기준 지수의 가격 통계와 VIX·시장 긴장도로 국면을 매긴다. 200일선을 계산할 수 없으면 null.
  * - 하락장: 200일선 아래이면서 (8% 넘게 아래거나, 52주 고점에서 20% 넘게 빠졌거나, 공포가 큰 상태)
  * - 상승장: 200일선 위이면서 공포가 크지 않은 상태
  * - 조정장: 그 밖 (200일선을 살짝 밑돌거나, 200일선 위인데 공포가 큰 상태)
@@ -88,7 +88,7 @@ export function classifyRegime(
   };
 }
 
-/** 하락장이면 나눠 사기 폭에 factor 를 곱해요. 나눠 사기를 끈 설정(1 이상)은 그대로 둬요. */
+/** 하락장이면 나눠 사기 폭에 factor 를 곱한다. 나눠 사기를 끈 설정(1 이상)은 그대로 둔다. */
 export function regimeBuyStep(step: number, regime: MarketRegime | null, bearFactor: number): number {
   if (step >= 1 || regime?.kind !== "bear") return step;
   return step * Math.min(1, Math.max(0, bearFactor));

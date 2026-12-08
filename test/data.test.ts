@@ -14,7 +14,7 @@ describe("네이버 뉴스 파싱", () => {
     pubDate,
   });
 
-  it("기간 밖 기사·중복 제목을 빼고 HTML 을 지워요", () => {
+  it("기간 밖 기사·중복 제목을 빼고 HTML 을 지운다", () => {
     const items = parseNaverNews(
       {
         items: [
@@ -30,7 +30,7 @@ describe("네이버 뉴스 파싱", () => {
     ]);
   });
 
-  it("개수 제한을 지켜요", () => {
+  it("개수 제한을 지킨다", () => {
     const items = parseNaverNews(
       { items: [item("a", "Mon, 07 Dec 2026 08:30:00 +0900"), item("b", "Mon, 07 Dec 2026 08:00:00 +0900")] },
       { lookbackDays: 14, limit: 1, now },
@@ -38,13 +38,13 @@ describe("네이버 뉴스 파싱", () => {
     expect(items).toHaveLength(1);
   });
 
-  it("HTML 엔티티를 풀어요", () => {
+  it("HTML 엔티티를 푼다", () => {
     expect(stripHtml("A&amp;B &#39;x&#39; &#x27;y&#x27; <i>z</i>")).toBe("A&B 'x' 'y' z");
   });
 });
 
 describe("DART 고유번호 파일", () => {
-  it("상장사만 골라 종목코드 → 고유번호로 만들어요", () => {
+  it("상장사만 골라 종목코드 → 고유번호로 만든다", () => {
     const xml = `<result>
       <list><corp_code>00126380</corp_code><corp_name>가나</corp_name><stock_code>111111</stock_code></list>
       <list><corp_code>00999999</corp_code><corp_name>비상장</corp_name><stock_code> </stock_code></list>
@@ -54,7 +54,7 @@ describe("DART 고유번호 파일", () => {
 });
 
 describe("지표 계산", () => {
-  it("수익률·이동평균·고점 대비를 계산해요", () => {
+  it("수익률·이동평균·고점 대비를 계산한다", () => {
     // 1 → 300 까지 매일 1씩 오르는 300개 봉 (최신이 먼저)
     const candles: Candle[] = Array.from({ length: 300 }, (_, i) => {
       const close = 300 - i;
@@ -77,11 +77,11 @@ describe("지표 계산", () => {
     expect(s.bars).toBe(300);
   });
 
-  it("봉이 부족하면 null 이에요", () => {
+  it("봉이 부족하면 null 이다", () => {
     expect(computePriceStats([])).toBeNull();
   });
 
-  it("외국인·기관 순매수를 5일·20일로 합쳐요", () => {
+  it("외국인·기관 순매수를 5일·20일로 합친다", () => {
     const flow = (n: number) => ({ buyVolume: "0", sellVolume: "0", netBuyVolume: String(n) });
     const records: InvestorTradingRecord[] = Array.from({ length: 20 }, (_, i) => ({
       date: `d${i}`,

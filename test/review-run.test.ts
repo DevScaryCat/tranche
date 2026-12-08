@@ -36,12 +36,12 @@ async function setup(opts: { strategy?: Record<string, unknown>; noise?: Record<
 const day = (n: number) => new Date(MON_1005.getTime() + n * DAY);
 
 describe("가격 조건으로 판단 앞당기기", () => {
-  it("감시 가격 아래로 내려오면 주기 전이라도 바로 판단하고 알려요. 한 번 알린 뒤엔 다시 올라갔다 내려와야 또 판단해요", async () => {
+  it("감시 가격 아래로 내려오면 주기 전이라도 바로 판단하고 알린다. 한 번 알린 뒤엔 다시 올라갔다 내려와야 또 판단한다", async () => {
     const t = await setup({ strategy: { priceAlerts: [{ symbol: "111111", below: 18_000 }] } });
     expect((await runCycle(t.strategy, t.deps, { live: false })).status).toBe("DONE");
     expect(t.analyst.inputs[0]!.reviewReason).toBe("첫 판단");
 
-    // -12.5%: 큰 변동 기준(15%)에는 못 미치지만 감시 가격 아래예요
+    // -12.5%: 큰 변동 기준(15%)에는 못 미치지만 감시 가격 아래다
     t.broker.setPrice("111111", 17_500);
     t.clock.now = day(1);
     const out = await runCycle(t.strategy, t.deps, { live: false });
@@ -52,11 +52,11 @@ describe("가격 조건으로 판단 앞당기기", () => {
     expect(t.notices.at(-1)!.body).toContain("가격 조건: 111111 현재가 17,500원");
     expect(await readFile(out.reportPath!, "utf8")).toContain("- 판단 이유: 앞당긴 판단 — 111111");
 
-    // 계속 아래에 있어도 다시 판단하지 않아요
+    // 계속 아래에 있어도 다시 판단하지 않는다
     t.clock.now = day(2);
     expect((await runCycle(t.strategy, t.deps, { live: false })).status).toBe("SKIPPED");
 
-    // 감시 가격보다 3% 넘게 올라가면 다시 켜지고, 또 내려오면 다시 판단해요
+    // 감시 가격보다 3% 넘게 올라가면 다시 켜지고, 또 내려오면 다시 판단한다
     t.broker.setPrice("111111", 19_000);
     t.clock.now = day(3);
     expect((await runCycle(t.strategy, t.deps, { live: false })).status).toBe("SKIPPED");
@@ -67,7 +67,7 @@ describe("가격 조건으로 판단 앞당기기", () => {
     expect(t.analyst.inputs).toHaveLength(3);
   });
 
-  it("마지막 판단 때보다 크게(기본 15%) 움직인 후보가 있으면 다시 판단해요", async () => {
+  it("마지막 판단 때보다 크게(기본 15%) 움직인 후보가 있으면 다시 판단한다", async () => {
     const t = await setup();
     await runCycle(t.strategy, t.deps, { live: false });
     const state = await loadState(t.paths.state);
@@ -84,7 +84,7 @@ describe("가격 조건으로 판단 앞당기기", () => {
 });
 
 describe("쓸 돈이 없을 때", () => {
-  it("봇 보유도 현금도 없으면 AI 를 부르지 않고 하루 한 번만 알려요. 판단 주기는 그대로라 돈이 생기면 바로 판단해요", async () => {
+  it("봇 보유도 현금도 없으면 AI 를 부르지 않고 하루 한 번만 알린다. 판단 주기는 그대로라 돈이 생기면 바로 판단한다", async () => {
     const t = await setup();
     t.broker.buyingPower = 0;
     const out = await runCycle(t.strategy, t.deps, { live: true });
@@ -100,7 +100,7 @@ describe("쓸 돈이 없을 때", () => {
     expect(t.broker.orders.length).toBeGreaterThan(0);
   });
 
-  it("--force 로 직접 돌리면 판단은 해 보고, 리포트에 돈이 없어서 주문하지 않았다고 적어요", async () => {
+  it("--force 로 직접 돌리면 판단은 해 보고, 리포트에 돈이 없어서 주문하지 않았다고 적는다", async () => {
     const t = await setup();
     t.broker.buyingPower = 0;
     const out = await runCycle(t.strategy, t.deps, { live: false, force: true });
@@ -113,7 +113,7 @@ describe("쓸 돈이 없을 때", () => {
 });
 
 describe("AI 비용 한도", () => {
-  it("이번 달 비용을 쌓고, 한도에 닿으면 AI 를 부르지 않고 한 번만 알려요", async () => {
+  it("이번 달 비용을 쌓고, 한도에 닿으면 AI 를 부르지 않고 한 번만 알린다", async () => {
     const t = await setup();
     await runCycle(t.strategy, t.deps, { live: false });
     expect((await loadState(t.paths.state)).aiSpend).toEqual({ "2026-12": 0.14 });
@@ -134,7 +134,7 @@ describe("AI 비용 한도", () => {
 });
 
 describe("퀀트 지표·변동성 상한·투자자 메모", () => {
-  it("변동성이 큰 종목은 AI 가 높게 잡아도 상한까지만 담고, 지표·메모·상한을 AI 에게 넘겨요", async () => {
+  it("변동성이 큰 종목은 AI 가 높게 잡아도 상한까지만 담고, 지표·메모·상한을 AI 에게 넘긴다", async () => {
     const t = await setup({
       noise: { "222222": 0.05 },
       strategy: { investorNotes: { "111111": "가격이 매력적이라고 봐요" } },
@@ -163,7 +163,7 @@ describe("퀀트 지표·변동성 상한·투자자 메모", () => {
     expect(report).toContain("이번 달 AI 비용: 약 $0.14 / 한도 $90");
   });
 
-  it("리포트에 강세·약세 측 제안과 캐시 사용량을 보여줘요", async () => {
+  it("리포트에 강세·약세 측 제안과 캐시 사용량을 보여 준다", async () => {
     const t = await setup();
     const analyst: Analyst = {
       decide: async () => ({
@@ -194,7 +194,7 @@ describe("퀀트 지표·변동성 상한·투자자 메모", () => {
 });
 
 describe("설정 검사", () => {
-  it("투자자 메모·가격 감시 종목은 후보(universe)에 있어야 해요", () => {
+  it("투자자 메모·가격 감시 종목은 후보(universe)에 있어야 한다", () => {
     expect(() => testStrategy({ investorNotes: { "999999": "메모" } })).toThrow();
     expect(() => testStrategy({ priceAlerts: [{ symbol: "999999", below: 1 }] })).toThrow();
     expect(() =>

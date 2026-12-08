@@ -21,9 +21,9 @@ export interface ScenarioValue {
 }
 
 /**
- * 시나리오의 확률 가중 기대값을 코드로 계산해요 (AI 가 암산하지 않게).
- * 확률 합이 1 에서 많이 벗어나거나(0.9~1.1 밖) 가격이 0 이하면 믿을 수 없다고 보고 null 을 돌려줘요.
- * 확률 합이 1 과 조금 다르면 합이 1 이 되게 비율을 맞춰요.
+ * 시나리오의 확률 가중 기대값을 코드로 계산한다 (AI 가 암산하지 않게).
+ * 확률 합이 1 에서 많이 벗어나거나(0.9~1.1 밖) 가격이 0 이하면 믿을 수 없다고 보고 null 을 돌려준다.
+ * 확률 합이 1 과 조금 다르면 합이 1 이 되게 비율을 맞춘다.
  */
 export function scenarioValue(scenarios: Scenario[] | undefined | null, price: number | null | undefined): ScenarioValue | null {
   if (!scenarios || scenarios.length < 2 || !(price && price > 0)) return null;

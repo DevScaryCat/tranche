@@ -25,8 +25,8 @@ import { FileTokenStore, TossClient } from "./toss/client";
 import type { StockInfo } from "./toss/types";
 import { currencyOf, errorMessage, formatMoney, isoDate, kstDateTime, num, sleep } from "./util";
 
-// 서버(오사카)에서 텔레그램(유럽)까지는 연결에 0.26초쯤 걸려요. Node 기본값은 주소(IPv6·IPv4)마다 0.25초만 기다리고
-// 다음 주소로 넘어가서, 끝내 시간 초과로 실패했어요 (2026-12-09 첫 실전 알림). 주소마다 2초까지 기다려요.
+// 서버(오사카)에서 텔레그램(유럽)까지는 연결에 0.26초쯤 걸린다. Node 기본값은 주소(IPv6·IPv4)마다 0.25초만 기다리고
+// 다음 주소로 넘어가서, 끝내 시간 초과로 실패했다 (2026-12-09 첫 실전 알림). 주소마다 2초까지 기다린다.
 setDefaultAutoSelectFamilyAttemptTimeout(2_000);
 
 const log = (msg: string) => console.log(`[${kstDateTime(new Date())}] ${msg}`);
@@ -83,7 +83,7 @@ function makeBroker(env: Env): TossClient {
   });
 }
 
-/** Claude 클라이언트는 판단이 필요할 때 만들어요. (쉬는 날엔 인증 정보가 없어도 문제없게) */
+/** Claude 클라이언트는 판단이 필요할 때 만든다. (쉬는 날엔 인증 정보가 없어도 문제없게) */
 function makeAnalyst(strategy: Strategy): Analyst {
   return {
     decide: async (input) => {
@@ -98,14 +98,14 @@ function makeAnalyst(strategy: Strategy): Analyst {
   };
 }
 
-/** 네이버(한국어 뉴스)는 국내 주식 설정에서만 써요. 미국 주식은 Finnhub 영문 뉴스를 봐요. */
+/** 네이버(한국어 뉴스)는 국내 주식 설정에서만 쓴다. 미국 주식은 Finnhub 영문 뉴스를 본다. */
 function makeNews(env: Env, strategy: Strategy): NaverNews | null {
   return env.NAVER_CLIENT_ID && env.NAVER_CLIENT_SECRET && strategy.market === "KR"
     ? new NaverNews(env.NAVER_CLIENT_ID, env.NAVER_CLIENT_SECRET)
     : null;
 }
 
-/** 후보 종목이 비어 있을 때 미국 자료 연결만 확인해 보는 종목 (추천이 아니에요) */
+/** 후보 종목이 비어 있을 때 미국 자료 연결만 확인해 보는 종목 (추천 아님) */
 const PROBE_SYMBOL = "AAPL";
 
 function makeDart(env: Env, strategy: Strategy): DartClient | null {
@@ -120,7 +120,7 @@ function makeSec(env: Env, strategy: Strategy): SecClient | null {
   return env.SEC_USER_AGENT && strategy.market === "US" ? new SecClient(env.SEC_USER_AGENT, PATHS.cacheDir) : null;
 }
 
-/** 거시 지표(FRED)는 키가 없어도 받아요. 키가 있으면 공식 API 를 써요. */
+/** 거시 지표(FRED)는 키가 없어도 받는다. 키가 있으면 공식 API 를 쓴다. */
 function makeFred(env: Env, strategy: Strategy): FredClient | null {
   return strategy.market === "US" ? new FredClient({ apiKey: env.FRED_API_KEY, cacheDir: PATHS.cacheDir }) : null;
 }
@@ -142,7 +142,7 @@ function makeAlphaVantage(env: Env, strategy: Strategy): AlphaVantageClient | nu
     : null;
 }
 
-/** 웹 조사 담당 AI. Claude 클라이언트는 조사가 필요할 때 만들어요. */
+/** 웹 조사 담당 AI. Claude 클라이언트는 조사가 필요할 때 만든다. */
 function makeResearcher(strategy: Strategy): Researcher | null {
   const r = strategy.ai.research;
   if (!r.enabled || strategy.market !== "US") return null;
@@ -161,7 +161,7 @@ function makeResearcher(strategy: Strategy): Researcher | null {
 
 const isFund = (info: StockInfo | undefined) => /ETF|ETN/.test(info?.securityType ?? "");
 
-/** 자동 실행과 수동 실행이 겹쳐 주문이 두 번 나가지 않게 막아요. */
+/** 자동 실행과 수동 실행이 겹쳐 주문이 두 번 나가지 않게 막는다. */
 async function withLock<T>(fn: () => Promise<T>): Promise<T> {
   const path = PATHS.lock;
   await mkdir(dirname(path), { recursive: true });
@@ -311,7 +311,7 @@ async function check(): Promise<number> {
         : "없음 (Mac 알림만 써요. 연결하려면 npm run telegram)";
   info(`텔레그램 알림: ${telegramState}`);
   if (env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) {
-    // 메시지는 보내지 않고 봇 정보만 물어봐서, 이 컴퓨터에서 텔레그램에 닿는지 확인해요.
+    // 메시지는 보내지 않고 봇 정보만 물어봐서, 이 컴퓨터에서 텔레그램에 닿는지 확인한다.
     try {
       const me = await new TelegramBot(env.TELEGRAM_BOT_TOKEN).me();
       info(`  텔레그램 연결 확인${me.username ? ` (@${me.username})` : ""} — 메시지는 보내지 않았어요`);
@@ -350,7 +350,7 @@ async function check(): Promise<number> {
         const price = prices.get(symbol) ?? 0;
         const sameMarket = (strategy.market === "KR") === (s.currency === "KRW");
         const line = `${symbol} ${s.name} · ${s.securityType} · ${s.status} · 현재가 ${price > 0 ? formatMoney(price, strategy.market) : "없음"}`;
-        // 국내는 1주 단위라, 1주 가격이 '종목당 최대 금액'이나 '1회 주문 한도'보다 비싸면 살 수 없어요.
+        // 국내는 1주 단위라, 1주 가격이 '종목당 최대 금액'이나 '1회 주문 한도'보다 비싸면 살 수 없다.
         const perStockMax = Math.min(strategy.maxOrderAmount, strategy.budget * strategy.maxWeightPerStock * 1.005);
         if (!sameMarket) bad(`${line} → 설정한 시장(${strategy.market})의 종목이 아니에요`);
         else if (strategy.market === "KR" && price > perStockMax) {
@@ -365,8 +365,8 @@ async function check(): Promise<number> {
   }
 
   const firstStock = strategy.universe[0];
-  // 회사 자료(공시·재무·애널리스트)는 ETF 엔 없어서, 점검은 ETF 가 아닌 첫 종목으로 해요.
-  // 후보가 비어 있으면 연결만 확인하려고 잘 알려진 종목 하나로 받아 봐요.
+  // 회사 자료(공시·재무·애널리스트)는 ETF 엔 없어서, 점검은 ETF 가 아닌 첫 종목으로 한다.
+  // 후보가 비어 있으면 연결만 확인하려고 잘 알려진 종목 하나로 받아 본다.
   const firstCompany = strategy.universe.find((s) => stockInfos.has(s) && !isFund(stockInfos.get(s))) ?? firstStock ?? PROBE_SYMBOL;
   const probeNote = firstStock ? "" : " — 후보가 비어 있어서 연결 확인용으로만 받아 봤어요 (추천 아니에요)";
 
@@ -439,7 +439,7 @@ async function check(): Promise<number> {
       } catch (err) {
         bad(errorMessage(err));
       }
-      // 상장한 지 1년쯤 안 된 후보는 연간 재무 숫자가 없어서 투자설명서의 요약 재무 자료를 대신 읽어요. 읽히는지 봐요.
+      // 상장한 지 1년쯤 안 된 후보는 연간 재무 숫자가 없어서 투자설명서의 요약 재무 자료를 대신 읽는다. 읽히는지 본다.
       const yearAgo = isoDate(new Date(now.getTime() - 400 * 86_400_000));
       for (const symbol of strategy.universe) {
         if (!stockInfos.has(symbol) || isFund(stockInfos.get(symbol))) continue;
@@ -476,7 +476,7 @@ async function check(): Promise<number> {
     const fred = makeFred(env, strategy);
     let macroSnap: MacroSnapshot | null = null;
     if (fred) {
-      // snapshot 은 던지지 않고, 못 받은 지표를 issues 에 적어 줘요.
+      // snapshot 은 던지지 않고, 못 받은 지표를 issues 에 적는다.
       const snap = await fred.snapshot(now);
       macroSnap = snap;
       if (snap.series.length === 0) bad(`FRED 거시 지표를 하나도 받지 못했어요: ${snap.issues[0] ?? "이유를 알 수 없어요"}`);
@@ -500,7 +500,7 @@ async function check(): Promise<number> {
             `CBOE 변동성 지수 (${v.asOf}): VIX ${v.vix}${v.vix3m !== null ? ` · 3개월 VIX ${v.vix3m}` : ""}${v.putCall?.total != null ? ` · 풋/콜 ${v.putCall.total} (${v.putCall.date})` : ""}`,
           );
           for (const issue of v.issues) info(`※ ${issue}`);
-          // 실제 판단 때는 FRED 보다 최근 날짜의 VIX 가 있으면 그 값으로 시장 긴장도를 매겨요.
+          // 실제 판단 때는 FRED 보다 최근 날짜의 VIX 가 있으면 그 값으로 시장 긴장도를 매긴다.
           const stress = macroSnap ? withFresherVix(macroSnap, { value: v.vix, asOf: v.asOf }).stress : null;
           if (stress) stressNow = stress.score;
           if (stress && stress.score !== macroSnap?.stress?.score) {
@@ -511,7 +511,7 @@ async function check(): Promise<number> {
         bad(`CBOE: ${errorMessage(err)}`);
       }
     }
-    // 시장 국면: 실제 판단 때와 같은 규칙으로 매겨요 (기준 종목 일봉은 토스증권에서 받아요)
+    // 시장 국면: 실제 판단 때와 같은 규칙으로 매긴다 (기준 종목 일봉은 토스증권에서 받는다)
     const benchSymbol = (strategy.benchmarks ?? ["SPY"])[0];
     if (benchSymbol) {
       try {
@@ -542,7 +542,7 @@ async function check(): Promise<number> {
     if (!av) info("Alpha Vantage: 설정 안 함 (건너뜀) — 애널리스트 추정치·실적 설명회 원문·기관 보유 없이 판단해요");
     else {
       try {
-        // 하루 25번뿐인 무료 한도에서 1번을 써요 (받은 자료는 저장해 두고 다시 써요).
+        // 하루 25번뿐인 무료 한도에서 1번을 쓴다 (받은 자료는 저장해 두고 다시 쓴다).
         const est = await av.earningsEstimates(firstCompany, now);
         ok(
           `Alpha Vantage 추정치 (${firstCompany}): ${est ? `${est.periods.length}개 기간` : "자료 없음"} · 오늘 남은 요청 약 ${await av.remainingToday(now)}번${probeNote}`,
@@ -698,7 +698,7 @@ async function schedule(action: string | undefined): Promise<number> {
 
 // ── telegram ────────────────────────────────────────────
 
-/** 봇 토큰으로 내 대화방 번호를 찾아 .env 에 적고, 시험 알림을 보내요. 토스 키가 없어도 돼요. */
+/** 봇 토큰으로 내 대화방 번호를 찾아 .env 에 적고, 시험 알림을 보낸다. 토스 키가 없어도 된다. */
 async function telegram(): Promise<number> {
   if (existsSync(PATHS.env)) process.loadEnvFile(PATHS.env);
   const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
@@ -714,7 +714,7 @@ async function telegram(): Promise<number> {
   const saved = process.env.TELEGRAM_CHAT_ID?.trim() || undefined;
   let chats = await bot.chats();
   if (chats.length === 0 && !saved) {
-    // 아직 '시작'을 안 눌렀으면, 누를 때까지 2분 동안 기다렸다가 바로 이어서 연결해요.
+    // 아직 '시작'을 안 눌렀으면, 누를 때까지 2분 동안 기다렸다가 바로 이어서 연결한다.
     const where = me.username ? `https://t.me/${me.username}` : "내 봇 대화방";
     console.log(`\n텔레그램에서 ${where} 을 열어 '시작'(Start)을 눌러 주세요.`);
     console.log("누르면 바로 이어서 연결해요. 2분까지 기다려요 (그만두려면 Ctrl+C).");
@@ -728,7 +728,7 @@ async function telegram(): Promise<number> {
   if (saved && (ids.length === 0 || ids.includes(saved))) chatId = saved;
   else if (!saved && chats.length === 1) chatId = ids[0]!;
   else if (chats.length > 0) {
-    // 모르는 사람이 봇에게 말을 걸었을 수도 있어서, 여럿이거나 적어 둔 번호와 다르면 직접 고르게 해요.
+    // 모르는 사람이 봇에게 말을 걸었을 수도 있어서, 여럿이거나 적어 둔 번호와 다르면 직접 고르게 한다.
     console.log("\n이 봇에게 말을 건 대화방이에요. 본인 것의 번호를 .env 의 TELEGRAM_CHAT_ID= 뒤에 직접 적어 주세요:");
     for (const c of chats) console.log(`  ${c.id}  ${c.name}`);
     console.log("");

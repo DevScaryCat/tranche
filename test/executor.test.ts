@@ -37,7 +37,7 @@ async function setup() {
 }
 
 describe("executePlan", () => {
-  it("실전 스위치가 꺼져 있으면 증권사에 아무 요청도 안 보내요", async () => {
+  it("실전 스위치가 꺼져 있으면 증권사에 아무 요청도 안 보낸다", async () => {
     const { broker, ledger, opts } = await setup();
     const r = await executePlan(broker, ledger, [order({ symbol: "111111", side: "BUY" })], { ...opts, live: false });
     expect(r.results[0]?.status).toBe("DRY_RUN");
@@ -45,7 +45,7 @@ describe("executePlan", () => {
     expect(ledger.entries).toEqual([]);
   });
 
-  it("매도를 먼저 하고, 매수는 최우선 매도호가 지정가로 내요", async () => {
+  it("매도를 먼저 하고, 매수는 최우선 매도호가 지정가로 낸다", async () => {
     const { broker, ledger, opts } = await setup();
     broker.holdings.set("222222", 1);
     const r = await executePlan(
@@ -68,14 +68,14 @@ describe("executePlan", () => {
     expect(ledger.entries.map((e) => e.status)).toEqual(["FILLED", "FILLED"]);
   });
 
-  it("매수 직전에 매수 가능 금액·남은 예산으로 수량을 다시 줄여요", async () => {
+  it("매수 직전에 매수 가능 금액·남은 예산으로 수량을 다시 줄인다", async () => {
     const { broker, ledger, opts } = await setup();
     broker.buyingPower = 45_000;
     await executePlan(broker, ledger, [order({ symbol: "111111", side: "BUY", quantity: 5 })], opts);
     expect(broker.orders[0]).toMatchObject({ quantity: "2" });
   });
 
-  it("증권사가 거절(4xx)하면 그 주문만 실패로 두고 다음 주문을 계속해요", async () => {
+  it("증권사가 거절(4xx)하면 그 주문만 실패로 두고 다음 주문을 계속한다", async () => {
     const { broker, ledger, opts } = await setup();
     broker.onCreate = (_req, n) =>
       n === 1 ? new TossApiError(422, "stock-restricted", "해당 종목은 현재 주문이 제한되어 있습니다.") : "fill";
@@ -90,7 +90,7 @@ describe("executePlan", () => {
     expect(ledger.entries[0]).toMatchObject({ status: "API_REJECTED", final: true });
   });
 
-  it("주문 결과를 모르면(네트워크 오류) 남은 주문을 멈추고 장부에 기록해요", async () => {
+  it("주문 결과를 모르면(네트워크 오류) 남은 주문을 멈추고 장부에 기록한다", async () => {
     const { broker, ledger, opts } = await setup();
     broker.onCreate = () => new TypeError("fetch failed");
     const r = await executePlan(
@@ -104,7 +104,7 @@ describe("executePlan", () => {
     expect(ledger.entries[0]).toMatchObject({ status: "UNKNOWN", orderId: null, final: false });
   });
 
-  it("호가가 현재가보다 3% 넘게 불리하면 그 주문은 건너뛰어요", async () => {
+  it("호가가 현재가보다 3% 넘게 불리하면 그 주문은 건너뛴다", async () => {
     const { broker, ledger, opts } = await setup();
     broker.holdings.set("222222", 1);
     const r = await executePlan(
@@ -121,14 +121,14 @@ describe("executePlan", () => {
     expect(r.results[0]?.detail).toContain("3%");
   });
 
-  it("팔 수 있는 수량보다 많이 팔지 않아요", async () => {
+  it("팔 수 있는 수량보다 많이 팔지 않는다", async () => {
     const { broker, ledger, opts } = await setup();
     broker.holdings.set("111111", 1);
     await executePlan(broker, ledger, [order({ symbol: "111111", side: "SELL", quantity: 3 })], opts);
     expect(broker.orders[0]).toMatchObject({ side: "SELL", quantity: "1", price: "20000", orderType: "LIMIT" });
   });
 
-  it("미국 주식은 시장가 금액 매수·소수 수량 매도로 내요", async () => {
+  it("미국 주식은 시장가 금액 매수·소수 수량 매도로 낸다", async () => {
     const { ledger, opts } = await setup();
     const broker = new FakeBroker(() => NOW, [{ symbol: "AAA", name: "에이", price: 200, currency: "USD" }], { buyingPower: 100 });
     broker.holdings.set("AAA", 0.75);

@@ -1,6 +1,6 @@
-// 토스증권 Open API 응답 중 이 봇이 쓰는 부분만 옮겨 적은 타입이에요.
+// 토스증권 Open API 응답 중 이 봇이 쓰는 부분만 옮겨 적은 타입이다.
 // 기준: https://openapi.tossinvest.com/openapi-docs/latest/openapi.json (v1.2.32)
-// 숫자는 모두 소수 문자열("12345.67")로 와요.
+// 숫자는 모두 소수 문자열("12345.67")로 온다.
 
 import type { Side } from "../util";
 
@@ -149,7 +149,7 @@ export interface OrderDetail {
   };
 }
 
-/** clientOrderId 를 항상 넣어서, 재시도해도 주문이 두 번 나가지 않게 해요(10분간 멱등). */
+/** clientOrderId 를 항상 넣어서, 재시도해도 주문이 두 번 나가지 않게 한다(10분간 멱등). */
 export type CreateOrderRequest =
   | {
       clientOrderId: string;
@@ -177,7 +177,7 @@ export interface CreateOrderResponse {
   clientOrderId: string | null;
 }
 
-/** 봇이 증권사에 요구하는 기능. 테스트에서는 가짜 구현으로 바꿔 끼워요. */
+/** 봇이 증권사에 요구하는 기능. 테스트에서는 가짜 구현으로 바꿔 끼운다. */
 export interface Broker {
   getAccounts(): Promise<Account[]>;
   getHoldings(): Promise<HoldingsOverview>;
@@ -194,7 +194,7 @@ export interface Broker {
   getOrderbook(symbol: string): Promise<Orderbook>;
   createOrder(req: CreateOrderRequest): Promise<CreateOrderResponse>;
   getOrder(orderId: string): Promise<OrderDetail>;
-  /** 주문 목록 (clientOrderId 는 안 돌려줘요) */
+  /** 주문 목록 (clientOrderId 는 안 돌려준다) */
   listOrders(query: OrderListQuery): Promise<OrderDetail[]>;
   getUsdKrwRate(): Promise<number>;
 }

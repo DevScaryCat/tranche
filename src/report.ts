@@ -360,18 +360,18 @@ function plain(v: number): string {
 }
 
 function macroValue(s: MacroSeries): string {
-  // 물가 지수는 지수 값 자체보다 전년 대비 상승률이 뜻이 있어요.
+  // 물가 지수는 지수 값 자체보다 전년 대비 상승률이 뜻이 있다.
   if (s.yoy !== undefined) return s.yoy === null ? "-" : `전년 대비 ${signedPct(s.yoy)}`;
   return `${plain(s.value)}${s.unit === "%" || s.unit === "%p" ? s.unit : s.unit === "천 건" ? "천 건" : ""}`;
 }
 
 function macroChange(s: MacroSeries, v: number | null, yoyChange?: number | null): string {
-  // 물가 지수는 지수 값의 차이가 아니라, 전년 대비 상승률이 얼마나 달라졌는지를 보여줘요.
+  // 물가 지수는 지수 값의 차이가 아니라, 전년 대비 상승률이 얼마나 달라졌는지를 보여준다.
   if (s.yoy !== undefined) {
     return yoyChange === null || yoyChange === undefined ? "-" : `${yoyChange > 0 ? "+" : ""}${plain(yoyChange * 100)}%p`;
   }
   if (v === null) return "-";
-  // 금리·스프레드처럼 % 로 적는 값의 변화는 %p 예요.
+  // 금리·스프레드처럼 % 로 적는 값의 변화는 %p 이다.
   const unit = s.unit === "%" || s.unit === "%p" ? "%p" : s.unit === "천 건" ? "천 건" : "";
   return `${v > 0 ? "+" : ""}${plain(v)}${unit}`;
 }
@@ -533,7 +533,7 @@ function pushFundamentals(r: ReportInput, label: (s: string) => string, push: Pu
   push("");
 }
 
-/** 큰 달러 금액을 짧게 적어요: $1.2B · $340M · $56K */
+/** 큰 달러 금액을 짧게 적는다: $1.2B · $340M · $56K */
 function usdShort(v: number): string {
   const a = Math.abs(v);
   const sign = v < 0 ? "-" : "";
@@ -657,7 +657,7 @@ function pushTrackRecord(r: ReportInput, push: Push): void {
   );
 }
 
-/** AI 웹 조사 메모 (길어서 접어 둬요) */
+/** AI 웹 조사 메모 (길어서 접어 둔다) */
 function pushResearch(r: ReportInput, label: (s: string) => string, push: Push): void {
   const x = r.research;
   if (!x || (x.memos.length === 0 && x.issues.length === 0)) return;
@@ -673,7 +673,7 @@ function pushResearch(r: ReportInput, label: (s: string) => string, push: Push):
       "<details>",
       `<summary>${escapeHtml(title(m.subject))} — 검색 ${m.searches}회 · 페이지 ${m.fetches}개 읽음</summary>`,
       "",
-      // 메모 안의 소제목이 리포트 제목과 섞이지 않게 한 단계씩 내려요.
+      // 메모 안의 소제목이 리포트 제목과 섞이지 않게 한 단계씩 내린다.
       m.memo.replace(/^(#{1,3})(?=\s)/gm, "###$1"),
       "",
     );

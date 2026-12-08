@@ -1,4 +1,4 @@
-// 테스트용 가짜 증권사·가짜 AI. 네트워크를 전혀 쓰지 않아요.
+// 테스트용 가짜 증권사·가짜 AI. 네트워크를 전혀 쓰지 않는다.
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -33,9 +33,9 @@ export interface FakeStock {
   status?: string;
   securityType?: string;
   warnings?: StockWarning[];
-  /** 일봉을 하루씩 번갈아 이만큼 출렁이게 해요 (변동성 시험용, 0.05 = 5%) */
+  /** 일봉을 하루씩 번갈아 이만큼 출렁이게 한다 (변동성 시험용, 0.05 = 5%) */
   noise?: number;
-  /** 하루 전마다 가격이 이만큼 낮았다고 봐요 (기본 0.0005 = 꾸준히 오른 종목). 음수면 내려온 종목 */
+  /** 하루 전마다 가격이 이만큼 낮았다고 본다 (기본 0.0005 = 꾸준히 오른 종목). 음수면 내려온 종목 */
   dailyDrift?: number;
 }
 

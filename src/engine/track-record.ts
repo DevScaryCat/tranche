@@ -26,8 +26,8 @@ export interface TrackDecision {
     expected3yThen: number | null;
   }[];
   /**
-   * 그때 사지 않고(비중 0) 그대로 둔 후보가 그 뒤 어떻게 됐는지. '기다리다 놓친 것'을 돌아보는 자료예요.
-   * 그때 가격이 기록된 후보만 넣어요.
+   * 그때 사지 않고(비중 0) 그대로 둔 후보가 그 뒤 어떻게 됐는지. '기다리다 놓친 것'을 돌아보는 자료다.
+   * 그때 가격이 기록된 후보만 넣는다.
    */
   passed: { symbol: string; returnSince: number | null; excessReturn: number | null }[];
 }
@@ -40,7 +40,7 @@ export interface TrackRecord {
   /** 최근 판단들 (최신이 먼저) */
   decisions: TrackDecision[];
   /**
-   * 비중을 바꾼 판단의 성적. minDays 일이 지난 판단만 세요 (며칠 사이 등락은 운이라서요).
+   * 비중을 바꾼 판단의 성적. minDays 일이 지난 판단만 센다 (며칠 사이 등락은 운이라서).
    * adds = 비중을 올린 판단 수, addsBeat = 그 뒤 기준 지수를 이긴 수
    * cuts = 비중을 내린 판단 수, cutsLagged = 그 뒤 기준 지수에 뒤진 수 (잘 줄였다는 뜻)
    * passes = 사지 않고(비중 0) 둔 판단 수, passesBeat = 그 뒤 기준 지수를 이긴 수 (기다리다 놓쳤다는 뜻)
@@ -57,12 +57,12 @@ export interface TrackRecord {
 }
 
 const DAY = 86_400_000;
-/** 비중 변화가 이보다 작으면 '바꿨다'고 보지 않아요 */
+/** 비중 변화가 이보다 작으면 '바꿨다'고 보지 않는다 */
 const MIN_CHANGE = 0.02;
 
 /**
- * 지난 판단 기록과 지금 가격으로 복기 자료를 만들어요. 기록이 없으면 null.
- * 가격이 없는 종목(후보에서 빠졌거나 시세를 못 받은 종목)은 수익률을 null 로 둬요.
+ * 지난 판단 기록과 지금 가격으로 복기 자료를 만든다. 기록이 없으면 null.
+ * 가격이 없는 종목(후보에서 빠졌거나 시세를 못 받은 종목)은 수익률을 null 로 둔다.
  */
 export function buildTrackRecord(
   history: DecisionRecord[] | undefined,

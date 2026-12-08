@@ -9,9 +9,9 @@ export interface TradingWindow {
 const MIN = 60_000;
 
 /**
- * 주문을 낼 수 있는 시간인지 확인해요.
+ * 주문을 낼 수 있는 시간인지 확인한다.
  * - 국내: 정규장 시작 5분 뒤 ~ 종가 단일가 시작 5분 전 (보통 09:05~15:15)
- * - 미국: 정규장 시작 5분 뒤 ~ 정규장 종료 65분 전 (금액·소수점 주문은 마감 1시간 전까지만 받아요)
+ * - 미국: 정규장 시작 5분 뒤 ~ 정규장 종료 65분 전 (금액·소수점 주문은 마감 1시간 전까지만 받는다)
  */
 export async function checkTradingWindow(broker: Broker, market: Market, now: Date): Promise<TradingWindow> {
   if (market === "KR") return krWindow(await broker.getKrCalendar(), now);

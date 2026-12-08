@@ -35,7 +35,7 @@ export interface Plan {
   skipped: { symbol: string; reason: string }[];
 }
 
-/** 목표 비중과 현재 보유를 비교해 주문 목록을 만들어요. (네트워크 호출 없는 순수 계산) */
+/** 목표 비중과 현재 보유를 비교해 주문 목록을 만든다. (네트워크 호출 없는 순수 계산) */
 export function planOrders(input: PlanInput): Plan {
   const { market } = input;
   const held = new Map(input.positions.map((p) => [p.symbol, p.quantity]));
@@ -106,7 +106,7 @@ export function planOrders(input: PlanInput): Plan {
     skipped.push({ symbol: o.symbol, reason: "한 번에 낼 수 있는 주문 수를 넘어 다음 회차로 미뤄요" });
   }
 
-  // 매도 대금은 체결된다고 보고(비용 0.5% 여유) 매수 재원에 더해요. 실제 주문 직전에 매수 가능 금액을 다시 확인해요.
+  // 매도 대금은 체결된다고 보고(비용 0.5% 여유) 매수 재원에 더한다. 실제 주문 직전에 매수 가능 금액을 다시 확인한다.
   let available = Math.max(0, input.botCash) + keptSells.reduce((a, o) => a + o.estValue, 0) * 0.995;
   let slots = input.maxOrdersPerRun - keptSells.length;
   const buys: PlannedOrder[] = [];
@@ -119,8 +119,8 @@ export function planOrders(input: PlanInput): Plan {
     const spend = Math.min(w.diff, input.maxOrderAmount, available);
     if (market === "KR") {
       let qty = Math.floor(spend / w.price + 1e-9);
-      // 수수료 때문에 목표 금액이 1주 가격에 살짝 못 미치는 경우(운용 금액의 0.5% 이내)는 1주를 더 사요.
-      // 그래도 남은 현금과 1회 주문 한도는 넘지 않아요.
+      // 수수료 때문에 목표 금액이 1주 가격에 살짝 못 미치는 경우(운용 금액의 0.5% 이내)는 1주를 더 산다.
+      // 그래도 남은 현금과 1회 주문 한도는 넘지 않는다.
       const next = (qty + 1) * w.price;
       if (next <= spend + 0.005 * equity && next <= Math.min(available, input.maxOrderAmount)) qty += 1;
       if (qty <= 0) {

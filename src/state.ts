@@ -3,7 +3,7 @@ import { TossApiError } from "./toss/client";
 import type { Broker, OrderDetail } from "./toss/types";
 import { errorMessage, kstDate, num, readJson, roundQty, writeJsonAtomic, type Market, type Side } from "./util";
 
-/** 봇이 낸 주문 한 건. 체결 결과를 여기에 모아서 '봇이 산 수량'과 '봇이 쓴 돈'을 계산해요. */
+/** 봇이 낸 주문 한 건. 체결 결과를 여기에 모아서 '봇이 산 수량'과 '봇이 쓴 돈'을 계산한다. */
 export interface LedgerEntry {
   clientOrderId: string;
   orderId: string | null;
@@ -37,7 +37,7 @@ const FINAL_STATUSES = new Set([
   "API_REJECTED",
 ]);
 const MIN = 60_000;
-/** 주문 번호를 못 받은 주문을 증권사 주문 목록에서 찾을 때, 이 시간이 지나도 없으면 '접수 안 됨'으로 봐요. */
+/** 주문 번호를 못 받은 주문을 증권사 주문 목록에서 찾을 때, 이 시간이 지나도 없으면 '접수 안 됨'으로 본다. */
 const NOT_PLACED_AFTER_MS = 15 * MIN;
 
 export class Ledger {
@@ -121,9 +121,9 @@ export class Ledger {
   }
 
   /**
-   * 아직 끝나지 않은 주문의 최신 상태를 증권사에서 받아와요.
+   * 아직 끝나지 않은 주문의 최신 상태를 증권사에서 받아온다.
    * 주문 번호를 받기 전에 끊긴 주문은 증권사 주문 목록에서 같은 주문을 찾아 이어 붙이고,
-   * 15분이 지나도 목록에 없으면 '접수 안 됨'으로 정리해요. 그래도 모르면 unresolved 로 돌려줘서 매매를 멈추게 해요.
+   * 15분이 지나도 목록에 없으면 '접수 안 됨'으로 정리한다. 그래도 모르면 unresolved 로 돌려줘서 매매를 멈추게 한다.
    */
   async reconcile(broker: Broker, now: Date): Promise<{ updated: number; unresolved: LedgerEntry[] }> {
     let updated = 0;
@@ -185,7 +185,7 @@ export class Ledger {
     return "unresolved";
   }
 
-  /** 사람이 '접수 안 됨'을 확인한 주문을 정리해요 (resume --confirm-not-placed). */
+  /** 사람이 '접수 안 됨'을 확인한 주문을 정리한다 (resume --confirm-not-placed). */
   async markNotPlaced(clientOrderId: string): Promise<void> {
     await this.update(clientOrderId, { status: "API_REJECTED", final: true, error: "사용자가 '접수 안 됨'으로 확인했어요" });
   }
@@ -200,7 +200,7 @@ function matchesEntry(o: OrderDetail, e: LedgerEntry, t0: number): boolean {
   return Number.isFinite(t) && Math.abs(t - t0) <= 10 * MIN;
 }
 
-/** 판단 한 번의 기록. 나중에 '그 판단이 그 뒤 어떻게 됐는지' 복기하는 데 써요. */
+/** 판단 한 번의 기록. 나중에 '그 판단이 그 뒤 어떻게 됐는지' 복기하는 데 쓴다. */
 export interface DecisionRecord {
   at: string;
   /** 판단한 이유 (정기 판단, 앞당긴 판단 등) */
@@ -221,16 +221,16 @@ export interface DecisionRecord {
 /** 복기용으로 남겨 두는 판단 기록 수 */
 export const MAX_DECISION_HISTORY = 60;
 
-/** 실전/시험 실행의 기록을 따로 둬요. 시험 실행 기록 때문에 실전 첫 매매가 미뤄지지 않게요. */
+/** 시험 실행 기록 때문에 실전 첫 매매가 미뤄지지 않게 실전/시험 실행의 기록을 따로 둔다. */
 export interface ModeState {
   lastDecisionAt?: string;
   lastDecision?: PreviousDecision;
   lastReport?: string;
   /** 지난 판단 기록 (오래된 것이 먼저, 최대 MAX_DECISION_HISTORY 개) */
   history?: DecisionRecord[];
-  /** 이미 알리고 판단한 가격 감시 (가격이 다시 올라가면 지워서 다음에 또 알려요) */
+  /** 이미 알리고 판단한 가격 감시 (가격이 다시 올라가면 지워서 다음에 또 알린다) */
   alertsFired?: Record<string, { at: string; price: number }>;
-  /** 매니저가 판단과 결과를 돌아보며 정리해 둔 교훈 (반성 메모). 다음 판단 때 다시 건네요 */
+  /** 매니저가 판단과 결과를 돌아보며 정리해 둔 교훈 (반성 메모). 다음 판단 때 다시 건넨다 */
   lessons?: Lessons;
 }
 
@@ -245,8 +245,8 @@ export const MAX_LESSONS = 5;
 const MAX_LESSON_CHARS = 300;
 
 /**
- * 매니저가 돌려준 교훈 목록으로 반성 메모를 바꿔요. 매니저는 지난 교훈을 이어받아 고친 '전체 목록'을 돌려줘요.
- * 빈 목록이면 새로 정리한 게 없다고 보고 지난 교훈을 그대로 둬요.
+ * 매니저가 돌려준 교훈 목록으로 반성 메모를 바꾼다. 매니저는 지난 교훈을 이어받아 고친 '전체 목록'을 돌려준다.
+ * 빈 목록이면 새로 정리한 게 없다고 보고 지난 교훈을 그대로 둔다.
  */
 export function updateLessons(mode: ModeState, items: string[] | undefined, now: Date): void {
   const seen = new Set<string>();
@@ -267,11 +267,11 @@ export interface BotState {
   dry?: ModeState;
   halted?: { reason: string; at: string };
   haltNotifiedOn?: string;
-  /** 달(한국 시간 YYYY-MM)별 AI 비용 추정 합계 (USD). 실전·시험 실행 모두 실제 비용이라 함께 세요 */
+  /** 달(한국 시간 YYYY-MM)별 AI 비용 추정 합계 (USD). 실전·시험 실행 모두 실제 비용이라 함께 센다 */
   aiSpend?: Record<string, number>;
   /** AI 비용 한도에 닿았다고 알린 달 */
   aiBudgetNotified?: string;
-  /** 쓸 돈이 없다고 알린 날 (하루 한 번만 알려요) */
+  /** 쓸 돈이 없다고 알린 날 (하루 한 번만 알린다) */
   noCashNotifiedOn?: string;
 }
 
@@ -285,7 +285,7 @@ export function addAiSpend(state: BotState, now: Date, usd: number | null | unde
   const month = spendMonth(now);
   state.aiSpend ??= {};
   state.aiSpend[month] = Math.round(((state.aiSpend[month] ?? 0) + usd) * 10_000) / 10_000;
-  // 오래된 달은 12개월만 남겨요
+  // 오래된 달은 12개월만 남긴다
   const months = Object.keys(state.aiSpend).sort();
   for (const m of months.slice(0, Math.max(0, months.length - 12))) delete state.aiSpend[m];
 }

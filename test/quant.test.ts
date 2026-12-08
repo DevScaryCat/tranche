@@ -44,29 +44,29 @@ function stats(returns: Partial<PriceStats["returns"]>, extra: Partial<PriceStat
 }
 
 describe("변동성 상한", () => {
-  it("변동성이 낮으면 종목당 최대 비중을 그대로 써요", () => {
+  it("변동성이 낮으면 종목당 최대 비중을 그대로 쓴다", () => {
     expect(volatilityCap(0.3, limits).max).toBe(0.4);
   });
 
-  it("변동성이 크면 비중 × 변동성 ≤ maxRiskPerStock 이 되게 줄여요", () => {
+  it("변동성이 크면 비중 × 변동성 ≤ maxRiskPerStock 이 되게 줄인다", () => {
     expect(volatilityCap(0.6, limits).max).toBeCloseTo(0.25, 6);
     expect(volatilityCap(1.0, limits).max).toBeCloseTo(0.15, 6);
   });
 
-  it("변동성을 모르면(상장 직후) 절반만 허용해요", () => {
+  it("변동성을 모르면(상장 직후) 절반만 허용한다", () => {
     const cap = volatilityCap(null, limits);
     expect(cap.max).toBe(0.2);
     expect(cap.reason).toMatch(/변동성을 몰라서/);
   });
 
-  it("maxRiskPerStock 이 0 이면 변동성 상한을 쓰지 않아요", () => {
+  it("maxRiskPerStock 이 0 이면 변동성 상한을 쓰지 않는다", () => {
     expect(volatilityCap(2, { maxWeightPerStock: 0.4, maxRiskPerStock: 0 }).max).toBe(0.4);
     expect(volatilityCap(null, { maxWeightPerStock: 0.4, maxRiskPerStock: 0 }).max).toBe(0.4);
   });
 });
 
 describe("퀀트 지표", () => {
-  it("12-1 모멘텀·200일선·기준 대비 초과 수익률·위험 대비 모멘텀을 계산해요", () => {
+  it("12-1 모멘텀·200일선·기준 대비 초과 수익률·위험 대비 모멘텀을 계산한다", () => {
     const price = stats(
       { m1: 0.1, m3: 0.2, m6: 0.3, y1: 0.65 },
       { ma200: 100, volatility60d: 0.5, volatilityDays: 60 },
@@ -81,7 +81,7 @@ describe("퀀트 지표", () => {
     expect(q.maxWeight).toBeCloseTo(0.3, 6);
   });
 
-  it("변동성 기간을 1년으로 고르면 1년 변동성으로 상한을 정하고, 1년치가 없으면 60거래일 값을 써요", () => {
+  it("변동성 기간을 1년으로 고르면 1년 변동성으로 상한을 정하고, 1년치가 없으면 60거래일 값을 쓴다", () => {
     // 급락 직후: 최근 60거래일 변동성은 100%, 1년 변동성은 50%
     const price = stats({ m6: 0.3 }, { volatility60d: 1.0, volatilityDays: 60 });
 
@@ -95,14 +95,14 @@ describe("퀀트 지표", () => {
     expect(long.maxWeightReason).toContain("최근 1년 연 변동성 50%");
     expect(long.riskAdjMomentum6m).toBeCloseTo(0.6, 3);
 
-    // 1년치 일봉이 없는 종목(상장 직후 등)은 60거래일 값으로 계산해요
+    // 1년치 일봉이 없는 종목(상장 직후 등)은 60거래일 값으로 계산한다
     const fallback = computeQuantSignals(price, null, limits, { window: "1y", volatility1y: null });
     expect(fallback).toMatchObject({ volatility: 1.0, volatilityWindow: "60d" });
-    // 60일 기준을 고르면 1년 값이 있어도 쓰지 않아요
+    // 60일 기준을 고르면 1년 값이 있어도 쓰지 않는다
     expect(computeQuantSignals(price, null, limits, { window: "60d", volatility1y: 0.5 }).volatility).toBe(1.0);
   });
 
-  it("상장한 지 얼마 안 된 종목은 지표를 비워 두고 최대 비중을 낮춰요", () => {
+  it("상장한 지 얼마 안 된 종목은 지표를 비워 두고 최대 비중을 낮춘다", () => {
     const short = computePriceStats(candles(Array.from({ length: 12 }, (_, i) => 100 + i)))!;
     expect(short.volatility60d).toBeNull();
     expect(short.ma200).toBeNull();
@@ -110,7 +110,7 @@ describe("퀀트 지표", () => {
     expect(q).toMatchObject({ momentum12_1: null, vsMa200: null, excessReturn: null, volatility: null, maxWeight: 0.2 });
   });
 
-  it("거래일이 20일을 넘으면 있는 만큼으로 변동성을 계산하고, 200일이 넘으면 200일선도 계산해요", () => {
+  it("거래일이 20일을 넘으면 있는 만큼으로 변동성을 계산하고, 200일이 넘으면 200일선도 계산한다", () => {
     const zigzag = (n: number) => Array.from({ length: n }, (_, i) => (i % 2 === 0 ? 100 : 105));
     const s30 = computePriceStats(candles(zigzag(30)))!;
     expect(s30.volatilityDays).toBe(29);

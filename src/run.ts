@@ -43,14 +43,14 @@ export interface RunDeps {
   finra?: FinraClient | null;
   /** 추정치·실적 설명회 원문·기관 보유 (Alpha Vantage) */
   alphaVantage?: AlphaVantageClient | null;
-  /** 판단 전에 웹에서 최신 정보를 모으는 조사 담당 AI (없으면 조사 없이 판단해요) */
+  /** 판단 전에 웹에서 최신 정보를 모으는 조사 담당 AI (없으면 조사 없이 판단한다) */
   researcher?: Researcher | null;
   paths: Paths;
   notify: Notifier;
   now: () => Date;
   sleep: (ms: number) => Promise<void>;
   log: (msg: string) => void;
-  /** 주문 체결 확인 간격 (테스트에서 줄여요) */
+  /** 주문 체결 확인 간격 (테스트에서 줄인다) */
   pollIntervalMs?: number;
 }
 
@@ -72,12 +72,12 @@ export interface RunOutcome {
 const HOUR = 3_600_000;
 /** 정해진 시각에 조금 늦거나 일찍 돌아도 주기가 밀리지 않게 둔 여유 */
 const CADENCE_TOLERANCE = 6 * HOUR;
-/** 이보다 오래된 미완료 주문은 새 매매를 막지 않아요 (당일 주문은 장 마감 때 정리돼요) */
+/** 이보다 오래된 미완료 주문은 새 매매를 막지 않는다 (당일 주문은 장 마감 때 정리된다) */
 const STALE_OPEN_ORDER = 3 * 24 * HOUR;
 const UNRESOLVED_GRACE = 15 * 60_000;
 
 /**
- * 한 번 돌 때의 전체 흐름이에요.
+ * 한 번 돌 때의 전체 흐름.
  * 멈춤 조건 확인 → 장 시간 → 지난 주문 정리 → 계좌·시세 → 손실 한도(매번) → 주기·가격 조건 확인 → AI 비용 한도
  * → 자료·퀀트 지표·거시 지표 수집 → AI 웹 조사 → AI 판단(강세·약세 토론 → 매니저) → 안전장치(변동성 상한·나눠 사기 등)로 보정 → 주문 계획
  * → (실전 스위치가 켜져 있으면) 주문 → 리포트·알림
@@ -99,7 +99,7 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
     return { status: "SKIPPED", reason };
   };
   const halt = async (reason: string): Promise<RunOutcome> => {
-    // 시험 실행(실전 스위치 꺼짐)은 알림만 하고 봇 상태를 바꾸지 않아요.
+    // 시험 실행(실전 스위치 꺼짐)은 알림만 하고 봇 상태를 바꾸지 않는다.
     if (opts.live) {
       state.halted = { reason, at: now.toISOString() };
       state.haltNotifiedOn = kstDate(now);
@@ -183,7 +183,7 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
   for (const [symbol, h] of ledgerHoldings) {
     const price = prices.get(symbol) ?? 0;
     if (!(price > 0)) allPriced = false;
-    // 성과(손실 한도) 계산은 장부 수량 기준: 봇이 산 주식을 직접 팔아도 손실로 잡히지 않게요.
+    // 성과(손실 한도) 계산은 장부 수량 기준: 봇이 산 주식을 직접 팔아도 손실로 잡히지 않게 한다.
     ledgerValue += h.quantity * price;
     const actual = brokerQty.get(symbol) ?? 0;
     const qty = Math.min(h.quantity, actual);
@@ -215,7 +215,7 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
   for (const p of positions) p.weight = sleeveEquity > 0 ? p.value / sleeveEquity : 0;
   const performanceEquity = ledgerValue + allowance;
 
-  // 6. 손실 한도 (판단하는 날이 아니어도 돌 때마다 확인해요. AI 를 부르지 않아 비용이 없어요)
+  // 6. 손실 한도 (판단하는 날이 아니어도 돌 때마다 확인한다. AI 를 부르지 않아 비용이 없다)
   if (!allPriced) {
     notes.push("현재가를 받지 못한 보유 종목이 있어 이번엔 손실 한도 확인을 건너뛰었어요");
   } else if (performanceEquity < strategy.stopIfEquityBelow * strategy.budget) {
@@ -224,7 +224,7 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
     );
   }
 
-  // 7. 판단 주기와 가격 조건 (판단할 날이 아니고 가격 조건도 없으면 여기서 쉬어요. AI 를 부르지 않아 비용이 없어요)
+  // 7. 판단 주기와 가격 조건 (판단할 날이 아니고 가격 조건도 없으면 여기서 쉰다. AI 를 부르지 않아 비용이 없다)
   const triggers = findReviewTriggers(strategy, prices, mode, market);
   const triggerText = triggers.map((t) => t.text).join(" / ");
   let reviewReason: string;
@@ -241,8 +241,8 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
     log(`가격 조건: ${triggerText}`);
   }
 
-  // 8. 쓸 돈 확인: 봇 보유도 없고 현금도 없으면 판단해도 할 수 있는 게 없어서 AI 비용을 아껴요.
-  //    (--force 로 직접 돌리면 판단만 해 봐요.) 이때는 판단 주기를 갱신하지 않아서, 돈이 생기면 다음 실행 때 바로 판단해요.
+  // 8. 쓸 돈 확인: 봇 보유도 없고 현금도 없으면 판단해도 할 수 있는 게 없어서 AI 비용을 아낀다.
+  //    (--force 로 직접 돌리면 판단만 해 본다.) 이때는 판단 주기를 갱신하지 않아서, 돈이 생기면 다음 실행 때 바로 판단한다.
   if (!opts.force && positions.length === 0 && botCash < Math.max(strategy.minTradeAmount, 0.01)) {
     const reason = `쓸 수 있는 돈이 없어서 판단을 쉬어요 (매수 가능 금액 ${money(buyingPower)}). ${
       market === "US" ? "토스증권 앱에서 원화를 달러로 바꿔 두면" : "계좌에 돈을 넣어 두면"
@@ -259,7 +259,7 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
     return skip(reason);
   }
 
-  // 9. AI 비용 한도 (한 달 추정 비용이 한도에 닿으면 그달엔 판단을 쉬어요)
+  // 9. AI 비용 한도 (한 달 추정 비용이 한도에 닿으면 그달엔 판단을 쉰다)
   const month = spendMonth(now);
   const spent = state.aiSpend?.[month] ?? 0;
   const aiBudget = strategy.ai.monthlyBudgetUsd;
@@ -303,7 +303,7 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
     strategy.benchmarks ?? (market === "US" ? ["SPY", "QQQ"] : []),
     notes,
   );
-  // 퀀트 지표와 변동성 상한 (첫 기준 종목 대비 초과 수익률). 투자자 메모도 함께 붙여요.
+  // 퀀트 지표와 변동성 상한 (첫 기준 종목 대비 초과 수익률). 투자자 메모도 함께 붙인다.
   const riskLimits = { maxWeightPerStock: strategy.maxWeightPerStock, maxRiskPerStock: strategy.maxRiskPerStock };
   const caps = new Map<string, { max: number; reason: string }>();
   for (const d of dossiers) {
@@ -315,7 +315,7 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
     caps.set(d.symbol, { max: d.quant.maxWeight, reason: d.quant.maxWeightReason });
   }
 
-  // 거시 지표·변동성 구조·시장 뉴스 (미국만). 하나가 실패해도 나머지로 계속해요.
+  // 거시 지표·변동성 구조·시장 뉴스 (미국만). 하나가 실패해도 나머지로 계속한다.
   let macro: MacroSnapshot | null = null;
   let volatility: VolatilityStructure | null = null;
   let marketNews: NewsItem[] = [];
@@ -332,7 +332,7 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
     if (fred || cboe) log("거시 지표와 시장 긴장도를 모아요");
     if (fred) macro = await quietly("거시 지표(FRED)", () => fred.snapshot(now));
     if (cboe) volatility = await quietly("변동성 지수 구조(CBOE)", () => cboe.volatility(now));
-    // FRED 의 VIX 는 하루 이틀 늦어요. CBOE 에서 더 최근 값을 받았으면 시장 긴장도를 그 값으로 매겨요.
+    // FRED 의 VIX 는 하루 이틀 늦다. CBOE 에서 더 최근 값을 받았으면 시장 긴장도를 그 값으로 매긴다.
     if (macro && volatility && volatility.vix !== null) {
       macro = withFresherVix(macro, { value: volatility.vix, asOf: volatility.asOf });
     }
@@ -343,7 +343,7 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
   const benchmarkNow = benchmarks[0] ? { symbol: benchmarks[0].symbol, price: benchmarks[0].price.lastClose } : null;
   const trackRecord = buildTrackRecord(mode.history, prices, benchmarkNow, now);
 
-  // 시장 국면 (첫 기준 종목의 추세 + VIX·시장 긴장도). 하락장이면 나눠 사기 폭을 줄여요.
+  // 시장 국면 (첫 기준 종목의 추세 + VIX·시장 긴장도). 하락장이면 나눠 사기 폭을 줄인다.
   const regime = classifyRegime(benchmarks[0] ?? null, {
     vix: volatility?.vix ?? macro?.stress?.components.vix ?? null,
     stress: macro?.stress?.score ?? null,
@@ -356,7 +356,7 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
       : null;
 
   // 나눠 사기: 한 번에 올릴 수 있는 비중 폭. 계좌가 작아서 그 폭이 최소 주문 금액에도 못 미치면
-  // 아무것도 못 사게 되니까, 최소 주문 금액만큼은 올릴 수 있게 해요.
+  // 아무것도 못 사게 되니까, 최소 주문 금액만큼은 올릴 수 있게 한다.
   const orderFloor = Math.max(strategy.minTradeAmount, market === "US" ? 1 : 0, strategy.rebalanceThreshold * sleeveEquity);
   const maxBuyStep =
     buyStep >= 1 ? undefined : Math.min(1, Math.max(buyStep, sleeveEquity > 0 ? (orderFloor * 1.1) / sleeveEquity : 1));
@@ -401,8 +401,8 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
     regimeNote,
   };
 
-  // 11. AI 웹 조사: 내부 자료에 없는 최신 정보(컨센서스, 경영진 발언, 선행 신호, 일정)를 모아요.
-  //     실패해도 판단은 계속해요. 실패한 조사는 AI 에게 '조사 못 함'으로 알려요.
+  // 11. AI 웹 조사: 내부 자료에 없는 최신 정보(컨센서스, 경영진 발언, 선행 신호, 일정)를 모은다.
+  //     실패해도 판단은 계속한다. 실패한 조사는 AI 에게 '조사 못 함'으로 알린다.
   let research: ResearchResult | null = null;
   if (deps.researcher && market === "US") {
     const subjects = buildResearchSubjects(dossiers, { macro, includeMarket: strategy.ai.research.market });
@@ -460,7 +460,7 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
     const reportPath = await writeReport(
       paths.reportsDir,
       runId,
-      // 웹 조사에 쓴 비용도 이번 달 합계에 보이게 해요.
+      // 웹 조사에 쓴 비용도 이번 달 합계에 보이게 한다.
       renderReport({ ...baseReport, analysisError: reason, aiMonth: { spent: state.aiSpend?.[month] ?? spent, budget: aiBudget } }),
     );
     mode.lastReport = reportPath;
@@ -525,14 +525,14 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
         target_weight: roundTo(w, 4),
         thesis: p?.thesis ?? "",
         ...(prices.get(symbol) ? { price_at_decision: prices.get(symbol) } : {}),
-        // AI 가 원한 비중이 안전장치(나눠 사기 등)로 잘렸으면 다음 판단 때 알 수 있게 남겨요.
+        // AI 가 원한 비중이 안전장치(나눠 사기 등)로 잘렸으면 다음 판단 때 알 수 있게 남긴다.
         ...(p && Math.abs(p.target_weight - w) > 0.005 ? { ai_weight: roundTo(p.target_weight, 4) } : {}),
         ...(p?.sell_triggers?.length ? { sell_triggers: p.sell_triggers } : {}),
         ...(p?.watch?.length ? { watch: p.watch } : {}),
       };
     }),
   };
-  // 복기용 기록: 그때의 목표 비중·가격·기준 지수·기대 수익률을 남겨요.
+  // 복기용 기록: 그때의 목표 비중·가격·기준 지수·기대 수익률을 남긴다.
   const expected3y: Record<string, number> = {};
   for (const [symbol, p] of decided) {
     const v = scenarioValue(p.scenarios, prices.get(symbol));
@@ -550,10 +550,10 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
     ...(Object.keys(expected3y).length > 0 ? { expected3y } : {}),
   });
   if (history.length > MAX_DECISION_HISTORY) history.splice(0, history.length - MAX_DECISION_HISTORY);
-  // 반성 메모: 매니저가 지난 교훈을 이어받아 다시 정리한 목록을 남겨서 다음 판단 때 건네요.
+  // 반성 메모: 매니저가 지난 교훈을 이어받아 다시 정리한 목록을 남겨서 다음 판단 때 건넨다.
   updateLessons(mode, analysis.decision.lessons, now);
   markAlertsFired(mode, triggers, now);
-  // 주문 도중 결과를 모르는 일이 생겼으면 주기를 갱신하지 않아서, 다음 실행 때 다시 판단하게 해요.
+  // 주문 도중 결과를 모르는 일이 생겼으면 주기를 갱신하지 않아서, 다음 실행 때 다시 판단하게 한다.
   if (!execution.haltReason) mode.lastDecisionAt = now.toISOString();
   const report: ReportInput = {
     ...baseReport,

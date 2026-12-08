@@ -21,7 +21,7 @@ import type {
 } from "./types";
 
 const DEFAULT_BASE_URL = "https://openapi.tossinvest.com";
-/** 그룹별 초당 한도가 1~20회라서 요청 사이를 최소 0.25초 띄워요. */
+/** 그룹별 초당 한도가 1~20회라서 요청 사이를 최소 0.25초 띄운다. */
 const MIN_GAP_MS = 250;
 
 export class TossApiError extends Error {
@@ -69,7 +69,7 @@ export interface TokenStore {
   save(token: CachedToken): Promise<void>;
 }
 
-/** 토큰은 클라이언트당 1개만 유효해서, 매번 새로 받지 않고 파일에 보관해 재사용해요. */
+/** 토큰은 클라이언트당 1개만 유효해서, 매번 새로 받지 않고 파일에 보관해 재사용한다. */
 export class FileTokenStore implements TokenStore {
   constructor(private readonly path: string) {}
 
@@ -99,7 +99,7 @@ type Query = Record<string, string | number | boolean | undefined>;
 interface CallOptions {
   query?: Query;
   body?: unknown;
-  /** 계좌·주문 API 는 X-Tossinvest-Account 헤더가 필요해요 */
+  /** 계좌·주문 API 는 X-Tossinvest-Account 헤더가 필요하다 */
   account?: boolean;
   /** GET 이 아닌 요청도 재시도해도 되는지 (clientOrderId 로 멱등이 보장될 때만 true) */
   idempotent?: boolean;

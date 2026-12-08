@@ -47,7 +47,7 @@ function client(fetchImpl: typeof fetch, extra: Partial<ConstructorParameters<ty
 const tokenOk = () => json(200, { access_token: "tok-1", token_type: "Bearer", expires_in: 86400 });
 
 describe("TossClient", () => {
-  it("토큰을 저장해 두고 다음 실행에서도 다시 써요", async () => {
+  it("토큰을 저장해 두고 다음 실행에서도 다시 쓴다", async () => {
     const store = memoryStore();
     const { fetchImpl, calls } = mockFetch((url) =>
       url.pathname === "/oauth2/token" ? tokenOk() : json(200, { result: [{ symbol: "111111", lastPrice: "1000" }] }),
@@ -60,7 +60,7 @@ describe("TossClient", () => {
     expect((priceCall.init.headers as Record<string, string>).Authorization).toBe("Bearer tok-1");
   });
 
-  it("429 면 Retry-After 만큼 기다렸다가 다시 해요", async () => {
+  it("429 면 Retry-After 만큼 기다렸다가 다시 한다", async () => {
     let n = 0;
     const { fetchImpl } = mockFetch((url) => {
       if (url.pathname === "/oauth2/token") return tokenOk();
@@ -74,7 +74,7 @@ describe("TossClient", () => {
     expect(sleeps).toContain(2000);
   });
 
-  it("오류 응답을 코드와 함께 TossApiError 로 바꿔요", async () => {
+  it("오류 응답을 코드와 함께 TossApiError 로 바꾼다", async () => {
     const { fetchImpl } = mockFetch((url) =>
       url.pathname === "/oauth2/token"
         ? tokenOk()
@@ -87,7 +87,7 @@ describe("TossClient", () => {
     expect(err).toMatchObject({ status: 422, code: "insufficient-buying-power", requestId: "req-1" });
   });
 
-  it("주문은 같은 clientOrderId 로만 재시도하고, 계좌 헤더를 붙여요", async () => {
+  it("주문은 같은 clientOrderId 로만 재시도하고, 계좌 헤더를 붙인다", async () => {
     let n = 0;
     const { fetchImpl, calls } = mockFetch((url) => {
       if (url.pathname === "/oauth2/token") return tokenOk();
@@ -114,7 +114,7 @@ describe("TossClient", () => {
     }
   });
 
-  it("토큰이 끊기면 한 번 새로 받고 다시 해요", async () => {
+  it("토큰이 끊기면 한 번 새로 받고 다시 한다", async () => {
     let tokens = 0;
     let n = 0;
     const { fetchImpl } = mockFetch((url) => {
@@ -129,12 +129,12 @@ describe("TossClient", () => {
     expect(tokens).toBe(2);
   });
 
-  it("허용 IP 가 아니면 알아보기 쉬운 안내를 붙여요", async () => {
+  it("허용 IP 가 아니면 알아보기 쉬운 안내를 붙인다", async () => {
     const { fetchImpl } = mockFetch(() => json(403, { error: "access_denied" }));
     await expect(client(fetchImpl).c.getAccounts()).rejects.toThrow(/허용 IP/);
   });
 
-  it("계좌가 하나면 accountSeq 를 자동으로 골라요", async () => {
+  it("계좌가 하나면 accountSeq 를 자동으로 고른다", async () => {
     const { fetchImpl, calls } = mockFetch((url) => {
       if (url.pathname === "/oauth2/token") return tokenOk();
       if (url.pathname === "/api/v1/accounts") return json(200, { result: [{ accountNo: "1", accountSeq: 3, accountType: "BROKERAGE" }] });
@@ -145,7 +145,7 @@ describe("TossClient", () => {
     expect((call.init.headers as Record<string, string>)["X-Tossinvest-Account"]).toBe("3");
   });
 
-  it("주문 목록은 다음 페이지까지 모아요", async () => {
+  it("주문 목록은 다음 페이지까지 모은다", async () => {
     const { fetchImpl, calls } = mockFetch((url) => {
       if (url.pathname === "/oauth2/token") return tokenOk();
       const page2 = url.searchParams.get("cursor") === "c2";

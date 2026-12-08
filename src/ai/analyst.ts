@@ -11,7 +11,7 @@ import type { Lessons } from "../state";
 import { kstDateTime, type Market } from "../util";
 import type { ResearchMemo } from "./research";
 
-/** AI 가 돌려줘야 하는 결정 형식. 범위 검사(0~1 등)는 guardrails.ts 에서 따로 해요. */
+/** AI 가 돌려줘야 하는 결정 형식. 범위 검사(0~1 등)는 guardrails.ts 에서 따로 한다. */
 export const DecisionSchema = z.object({
   market_view: z.string().describe("시장 전반에 대한 판단 (한국어 2~3문장)"),
   positions: z
@@ -97,12 +97,12 @@ export interface AnalystInput {
     maxWeightBySymbol?: Record<string, number>;
     /** 나눠 사기: 한 번 판단에서 한 종목 비중을 올릴 수 있는 최대 폭 (없으면 제한 없음) */
     maxBuyStep?: number;
-    /** false 면 변동성 상한은 더 사는 것만 막고, 이미 가진 주식을 억지로 팔지는 않아요 */
+    /** false 면 변동성 상한은 더 사는 것만 막고, 이미 가진 주식을 억지로 팔지는 않는다 */
     sellOnVolatilityCap?: boolean;
   };
   dossiers: Dossier[];
   previous: PreviousDecision | null;
-  /** 시장 흐름 참고용 기준 종목 (사지 않아요) */
+  /** 시장 흐름 참고용 기준 종목 (사지 않는다) */
   benchmarks?: Benchmark[];
   /** 이번에 판단하는 이유 (정기 판단, 가격 조건으로 앞당김 등) */
   reviewReason?: string;
@@ -130,9 +130,9 @@ export interface AnalystUsage {
   /** 캐시를 쓰지 않은 입력 */
   inputTokens: number;
   outputTokens: number;
-  /** 캐시에서 읽은 입력 (아주 싸요) */
+  /** 캐시에서 읽은 입력 (아주 싸다) */
   cacheReadTokens?: number;
-  /** 캐시에 새로 쓴 입력 (조금 비싸요) */
+  /** 캐시에 새로 쓴 입력 (조금 비싸다) */
   cacheWriteTokens?: number;
 }
 
@@ -170,7 +170,7 @@ export class AnalystError extends Error {
   }
 }
 
-/** 요금표 (USD / 100만 토큰). 캐시 쓰기는 5분 캐시 기준. 모르는 모델이면 비용 추정을 생략해요. */
+/** 요금표 (USD / 100만 토큰). 캐시 쓰기는 5분 캐시 기준. 모르는 모델이면 비용 추정을 생략한다. */
 const PRICING: Record<string, { input: number; output: number; cacheRead?: number; cacheWrite?: number }> = {
   "claude-fable-5-2": { input: 8, output: 40, cacheRead: 0.2, cacheWrite: 10 },
   "claude-fable-5-1": { input: 10, output: 50, cacheRead: 0.25 },
@@ -181,7 +181,7 @@ const PRICING: Record<string, { input: number; output: number; cacheRead?: numbe
   "claude-haiku-5-5": { input: 0.1, output: 0.5 },
 };
 
-/** 토큰 사용량으로 비용을 추정해요 (USD). 요금표에 없는 모델이면 null. */
+/** 토큰 사용량으로 비용을 추정한다 (USD). 요금표에 없는 모델이면 null. */
 export function estimateCostUsd(model: string, u: AnalystUsage): number | null {
   const p = PRICING[model];
   if (!p) return null;
@@ -206,8 +206,8 @@ const SERVER_FALLBACK_MODELS = new Set([
 ]);
 
 /**
- * 세 역할(강세 측·약세 측 연구원, 포트폴리오 매니저)이 함께 쓰는 시스템 프롬프트예요. (조사 담당의 프롬프트는 research.ts 에 있어요.)
- * 역할마다 똑같아야 자료 블록 캐시를 같이 써서 비용이 줄어요. 그래서 바뀌는 내용(날짜 등)은 넣지 않아요.
+ * 세 역할(강세 측·약세 측 연구원, 포트폴리오 매니저)이 함께 쓰는 시스템 프롬프트. (조사 담당의 프롬프트는 research.ts 에 있다.)
+ * 역할마다 똑같아야 자료 블록 캐시를 같이 써서 비용이 줄어든다. 그래서 바뀌는 내용(날짜 등)은 넣지 않는다.
  */
 export const SYSTEM_PROMPT = `당신은 한 개인 투자자의 소액 주식 계좌를 맡은 장기 투자팀의 일원이에요.
 팀은 조사 담당, 강세 측 연구원, 약세 측 연구원, 포트폴리오 매니저로 이뤄져 있고, 이번 요청에서 맡을 역할은 사용자 메시지 끝의 <task> 에 적혀 있어요.
@@ -346,7 +346,7 @@ export const ROLE_LABEL: Record<Role, string> = {
 
 type CallOutcome = { ok: true; decision: Decision } | { ok: false; error: string };
 
-/** 여러 번 부른 API 의 토큰·비용을 모아요. */
+/** 여러 번 부른 API 의 토큰·비용을 모은다. */
 class Tally {
   usage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
   costUsd = 0;
@@ -375,9 +375,9 @@ class Tally {
 }
 
 /**
- * Claude 로 판단해요. 토론을 켜면 (TradingAgents 구조)
- * 강세 측 연구원 → 약세 측 연구원(강세 측 주장을 반박) → 포트폴리오 매니저(둘을 따져 최종 결정) 순서로 3번 불러요.
- * 세 번 모두 같은 시스템 프롬프트·자료 블록·출력 형식을 써서, 두 번째부터는 자료를 캐시에서 싸게 읽어요.
+ * Claude 로 판단한다. 토론을 켜면 (TradingAgents 구조)
+ * 강세 측 연구원 → 약세 측 연구원(강세 측 주장을 반박) → 포트폴리오 매니저(둘을 따져 최종 결정) 순서로 3번 부른다.
+ * 세 번 모두 같은 시스템 프롬프트·자료 블록·출력 형식을 써서, 두 번째부터는 자료를 캐시에서 싸게 읽는다.
  */
 export class ClaudeAnalyst implements Analyst {
   private readonly client: Anthropic;
@@ -392,7 +392,7 @@ export class ClaudeAnalyst implements Analyst {
       client?: Anthropic;
     },
   ) {
-    // 자격 증명은 ANTHROPIC_API_KEY 또는 `ant auth login` 프로필에서 자동으로 찾아요.
+    // 자격 증명은 ANTHROPIC_API_KEY 또는 `ant auth login` 프로필에서 자동으로 찾는다.
     this.client = opts.client ?? new Anthropic();
   }
 
@@ -422,7 +422,7 @@ export class ClaudeAnalyst implements Analyst {
     };
   }
 
-  /** 연구원 의견은 못 받아도 매니저가 혼자 판단하게 이어가요 (인증 오류만 바로 멈춰요). */
+  /** 연구원 의견은 못 받아도 매니저가 혼자 판단하게 이어간다 (인증 오류만 바로 멈춘다). */
   private async research(role: Role, data: string, instruction: string, tally: Tally, notes: string[]): Promise<Decision | null> {
     const out = await this.ask(data, instruction, tally);
     if (out.ok) return out.decision;
@@ -441,8 +441,8 @@ export class ClaudeAnalyst implements Analyst {
         max_tokens: maxTokens,
         betas: useFallback ? ["server-side-fallback-2026-07-01"] : undefined,
         fallbacks: useFallback ? "default" : undefined,
-        // 여러 자료를 따져 보는 판단이라 생각(thinking)을 켜요. 깊이는 effort 로 조절해요.
-        // 역할마다 thinking·effort·출력 형식을 똑같이 둬야 캐시가 깨지지 않아요.
+        // 여러 자료를 따져 보는 판단이라 생각(thinking)을 켠다. 깊이는 effort 로 조절한다.
+        // 역할마다 thinking·effort·출력 형식을 똑같이 둬야 캐시가 깨지지 않는다.
         thinking: { type: "adaptive" },
         output_config: { effort, format: betaZodOutputFormat(DecisionSchema) },
         system: SYSTEM_PROMPT,
@@ -450,7 +450,7 @@ export class ClaudeAnalyst implements Analyst {
           {
             role: "user",
             content: [
-              // 자료 블록까지를 캐시해요 (5분). 역할별 지시는 그 뒤에 붙여요.
+              // 자료 블록까지를 캐시한다 (5분). 역할별 지시는 그 뒤에 붙인다.
               { type: "text", text: data, cache_control: { type: "ephemeral" } },
               { type: "text", text: instruction },
             ],
@@ -498,7 +498,7 @@ export class ClaudeAnalyst implements Analyst {
   }
 }
 
-/** 역할별 지시. 자료 블록 뒤에 붙어서, 앞부분(시스템 프롬프트 + 자료)은 세 역할이 똑같아요. */
+/** 역할별 지시. 자료 블록 뒤에 붙어서, 앞부분(시스템 프롬프트 + 자료)은 세 역할이 똑같다. */
 export function roleInstruction(role: Role, input: AnalystInput, debate?: Debate): string {
   const n = input.dossiers.length;
   const caseBlock = (tag: string, d: Decision | null | undefined, missing: string) =>
@@ -567,7 +567,7 @@ export function buildUserMessage(input: AnalystInput): string {
   return `${buildDataMessage(input)}\n\n${roleInstruction("manager", input)}`;
 }
 
-/** AI 에게 보낼 자료 블록. 세 역할이 똑같이 받아요. 숫자 단위를 함께 적어 오해를 줄여요. */
+/** AI 에게 보낼 자료 블록. 세 역할이 똑같이 받는다. 숫자 단위를 함께 적어 오해를 줄인다. */
 export function buildDataMessage(input: AnalystInput): string {
   const { portfolio: p, constraints: c } = input;
   const unit = p.currency === "KRW" ? "원" : "달러";
@@ -838,7 +838,7 @@ function round(v: number, digits: number): number {
   return Math.round(v * f) / f;
 }
 
-/** null·undefined·빈 배열·빈 객체 필드를 빼서 토큰을 아껴요. */
+/** null·undefined·빈 배열·빈 객체 필드를 빼서 토큰을 아낀다. */
 function compact<T extends Record<string, unknown>>(obj: T): Partial<T> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(obj)) {

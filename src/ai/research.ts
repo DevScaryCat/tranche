@@ -7,10 +7,10 @@ import { estimateCostUsd, type AnalystUsage } from "./analyst";
 /** 시장 전체(거시 환경) 조사를 가리키는 이름 */
 export const MARKET_SUBJECT = "MARKET";
 
-/** 웹 검색 요금 (USD / 1회). 웹 페이지 읽기(web_fetch)는 토큰 값만 들어요. */
+/** 웹 검색 요금 (USD / 1회). 웹 페이지 읽기(web_fetch)는 토큰 값만 든다. */
 export const WEB_SEARCH_USD = 0.01;
 
-/** 조사 한 건. 종목 하나 또는 시장 전체예요. */
+/** 조사 한 건. 종목 하나 또는 시장 전체. */
 export interface ResearchSubject {
   /** 종목 심볼. 시장 전체는 MARKET_SUBJECT */
   subject: string;
@@ -32,7 +32,7 @@ export interface ResearchMemo {
 
 export interface ResearchResult {
   memos: ResearchMemo[];
-  /** 실패한 조사. AI 가 '조사 결과 없음'을 '문제 없음'으로 읽지 않게 함께 넘겨요 */
+  /** 실패한 조사. AI 가 '조사 결과 없음'을 '문제 없음'으로 읽지 않게 함께 넘긴다 */
   issues: { subject: string; error: string }[];
   model: string;
   usage: Required<AnalystUsage>;
@@ -48,8 +48,8 @@ export interface Researcher {
 }
 
 /**
- * 조사 담당 AI 의 시스템 프롬프트예요.
- * 조사 담당은 웹만 보고 메모만 써요. 주문이나 비중 결정에는 손대지 못해요.
+ * 조사 담당 AI 의 시스템 프롬프트.
+ * 조사 담당은 웹만 보고 메모만 쓴다. 주문이나 비중 결정에는 손대지 못한다.
  */
 export const RESEARCH_SYSTEM_PROMPT = `당신은 한 개인 투자자의 장기 투자팀에서 일하는 조사 담당이에요. 웹 검색과 웹 페이지 읽기 도구로 조사 대상에 대한 최신 정보를 모아 조사 메모를 써요.
 메모는 뒤이어 강세 측·약세 측 연구원과 포트폴리오 매니저(모두 AI)가 읽고 실제 매매 판단에 써요. 그들은 가격·재무제표·공시 목록 같은 내부 자료는 이미 갖고 있지만 웹은 볼 수 없어요. 그래서 당신이 할 일은 내부 자료에 없는 것, 특히 실적 숫자보다 먼저 움직이는 최신 정보를 찾아 주는 거예요.
@@ -107,14 +107,14 @@ export interface ResearchLimits {
 
 /**
  * 조사 대상에 맞춘 도구 횟수 상한. 시장 전체 조사는 다루는 주제가 넓어서(연준·물가·이익·심리·신용·정책)
- * 종목 조사보다 넉넉하게 줘요: 검색은 2배, 페이지 읽기는 2번 더.
+ * 종목 조사보다 넉넉하게 준다: 검색은 2배, 페이지 읽기는 2번 더.
  */
 export function researchLimits(kind: ResearchSubject["kind"], maxSearches: number, maxFetches: number): ResearchLimits {
   if (kind !== "market") return { searches: maxSearches, fetches: maxFetches };
   return { searches: maxSearches * 2, fetches: maxFetches > 0 ? maxFetches + 2 : 0 };
 }
 
-/** 조사 담당에게 보내는 요청 글. limits 를 주면 쓸 수 있는 도구 횟수를 미리 알려서 중요한 것부터 찾게 해요. */
+/** 조사 담당에게 보내는 요청 글. limits 를 주면 쓸 수 있는 도구 횟수를 미리 알려서 중요한 것부터 찾게 한다. */
 export function buildResearchRequest(s: ResearchSubject, now: Date, limits?: ResearchLimits): string {
   const items = s.kind === "market" ? MARKET_ITEMS : s.kind === "fund" ? FUND_ITEMS : STOCK_ITEMS;
   const target =
@@ -143,8 +143,8 @@ export function buildResearchRequest(s: ResearchSubject, now: Date, limits?: Res
 const MACRO_BACKGROUND = ["DFF", "DGS10", "T10Y2Y", "BAMLH0A0HYM2", "VIXCLS", "UNRATE", "CPIAUCSL"];
 
 /**
- * 종목 자료에서 조사 대상 목록을 만들어요. 팀이 이미 가진 자료를 배경으로 알려 줘서,
- * 조사 담당이 같은 걸 다시 찾는 대신 빈칸(최신 사건, 경영진 발언, 선행 신호, 일정)에 검색을 쓰게 해요.
+ * 종목 자료에서 조사 대상 목록을 만든다. 팀이 이미 가진 자료를 배경으로 알려 줘서,
+ * 조사 담당이 같은 걸 다시 찾는 대신 빈칸(최신 사건, 경영진 발언, 선행 신호, 일정)에 검색을 쓰게 한다.
  */
 export function buildResearchSubjects(
   dossiers: Dossier[],
@@ -192,7 +192,7 @@ export function buildResearchSubjects(
       for (const id of MACRO_BACKGROUND) {
         const x = byId.get(id);
         if (!x) continue;
-        // 물가 지수는 전년 대비 상승률로 알려 줘요. 지수 값 자체는 뜻이 없어서, 상승률을 못 구했으면 빼요.
+        // 물가 지수는 전년 대비 상승률로 알려 준다. 지수 값 자체는 뜻이 없어서, 상승률을 못 구했으면 뺀다.
         if (x.yoy === null) continue;
         const value = x.yoy !== undefined ? `전년 대비 ${pct(x.yoy)}` : `${x.value}${x.unit === "%" || x.unit === "%p" ? x.unit : ""}`;
         bg.push(`${x.label}: ${value} (${x.asOf})`);
@@ -208,8 +208,8 @@ export function buildResearchSubjects(
 type Block = { type: string; text?: string; citations?: { type: string; url?: string; title?: string | null }[] | null };
 
 /**
- * 응답에서 조사 메모와 출처를 뽑아요.
- * <memo> 안의 글을 쓰고, 태그가 없으면 마지막 도구 사용 뒤에 쓴 글을 메모로 봐요.
+ * 응답에서 조사 메모와 출처를 뽑는다.
+ * <memo> 안의 글을 쓰고, 태그가 없으면 마지막 도구 사용 뒤에 쓴 글을 메모로 본다.
  */
 export function extractMemo(content: Block[]): { memo: string; sources: { url: string; title: string | null }[] } {
   let lastTool = -1;
@@ -219,7 +219,7 @@ export function extractMemo(content: Block[]): { memo: string; sources: { url: s
   const textOf = (blocks: Block[]) => blocks.filter((b) => b.type === "text").map((b) => b.text ?? "").join("");
   const all = textOf(content);
   const tagged = [...all.matchAll(/<memo>([\s\S]*?)<\/memo>/g)].pop()?.[1];
-  // 닫는 태그 없이 끊긴 경우(길이 제한)는 여는 태그 뒤를 그대로 써요.
+  // 닫는 태그 없이 끊긴 경우(길이 제한)는 여는 태그 뒤를 그대로 쓴다.
   const open = all.lastIndexOf("<memo>");
   const memo = (tagged ?? (open >= 0 ? all.slice(open + 6) : textOf(content.slice(lastTool + 1)))).trim();
 
@@ -257,8 +257,8 @@ export interface ResearcherOptions {
 const MAX_CONTINUES = 6;
 
 /**
- * Claude 의 웹 검색·웹 페이지 읽기 도구로 조사해요 (도구는 Anthropic 서버에서 돌아요).
- * 조사 하나가 실패해도 전체를 멈추지 않고 issues 에 이유만 남겨요.
+ * Claude 의 웹 검색·웹 페이지 읽기 도구로 조사한다 (도구는 Anthropic 서버에서 돈다).
+ * 조사 하나가 실패해도 전체를 멈추지 않고 issues 에 이유만 남긴다.
  */
 export class ClaudeResearcher implements Researcher {
   private readonly client: Anthropic;
@@ -305,7 +305,7 @@ export class ClaudeResearcher implements Researcher {
     const n = Math.max(1, Math.min(this.opts.concurrency ?? 3, subjects.length));
     await Promise.all(Array.from({ length: n }, worker));
 
-    // 끝난 순서가 아니라 요청한 순서로 정리해요.
+    // 끝난 순서가 아니라 요청한 순서로 정리한다.
     const order = new Map(subjects.map((s, i) => [s.subject, i]));
     result.memos.sort((a, b) => (order.get(a.subject) ?? 0) - (order.get(b.subject) ?? 0));
     result.issues.sort((a, b) => (order.get(a.subject) ?? 0) - (order.get(b.subject) ?? 0));
@@ -337,12 +337,12 @@ export class ClaudeResearcher implements Researcher {
             max_tokens: maxTokens,
             thinking: { type: "adaptive" },
             output_config: { effort },
-            // 검색 결과와 읽은 페이지는 서버 안에서 여러 번 다시 읽혀요. 캐시를 켜 두면 다시 읽는 값이 훨씬 싸져요.
+            // 검색 결과와 읽은 페이지는 서버 안에서 여러 번 다시 읽힌다. 캐시를 켜 두면 다시 읽는 값이 훨씬 싸진다.
             cache_control: { type: "ephemeral" },
             system: RESEARCH_SYSTEM_PROMPT,
             tools: [
               { type: "web_search_20260209", name: "web_search", max_uses: limits.searches },
-              // 페이지 읽기를 0 으로 두면 도구 자체를 주지 않아요 (검색 결과 요약만으로 조사해요).
+              // 페이지 읽기를 0 으로 두면 도구 자체를 주지 않는다 (검색 결과 요약만으로 조사한다).
               ...(limits.fetches > 0
                 ? [{ type: "web_fetch_20260209" as const, name: "web_fetch" as const, max_uses: limits.fetches, max_content_tokens: 12_000 }]
                 : []),
@@ -362,7 +362,7 @@ export class ClaudeResearcher implements Researcher {
         searches += u.server_tool_use?.web_search_requests ?? 0;
         fetches += u.server_tool_use?.web_fetch_requests ?? 0;
 
-        // 서버가 도구 사용 도중에 잠깐 끊은 거예요. 받은 내용을 그대로 붙여 다시 보내면 이어서 해요.
+        // 서버가 도구 사용 도중에 잠깐 끊은 것이다. 받은 내용을 그대로 붙여 다시 보내면 이어서 한다.
         if (message.stop_reason === "pause_turn") {
           messages.push({ role: "assistant", content: message.content });
           continue;

@@ -1,4 +1,4 @@
-// 텔레그램 알림: 봇에게 말을 건 내 대화방 번호를 찾고, 알림을 보내요.
+// 텔레그램 알림: 봇에게 말을 건 내 대화방 번호를 찾고, 알림을 보낸다.
 // https://core.telegram.org/bots/api
 import { errorMessage } from "./util";
 
@@ -23,7 +23,7 @@ interface TgUpdate {
   my_chat_member?: { chat?: TgChat; date?: number };
 }
 
-/** getUpdates 결과에서 봇에게 말을 건 1:1 대화방만 골라 최근 순으로 줘요. 단체방·채널은 빼요. */
+/** getUpdates 결과에서 봇에게 말을 건 1:1 대화방만 골라 최근 순으로 준다. 단체방·채널은 뺀다. */
 export function privateChats(updates: unknown): TelegramChat[] {
   const list = Array.isArray(updates) ? (updates as TgUpdate[]) : [];
   const byId = new Map<number, TelegramChat>();
@@ -39,13 +39,13 @@ export function privateChats(updates: unknown): TelegramChat[] {
   return [...byId.values()].sort((a, b) => b.at - a.at);
 }
 
-/** 인터넷 연결 단계에서 실패했어요 (텔레그램이 거절한 게 아니라 닿지 못했어요). 다시 보내 볼 만해요. */
+/** 인터넷 연결 단계에서 실패했다 (텔레그램이 거절한 게 아니라 닿지 못했다). 다시 보내 볼 만하다. */
 export class TelegramConnectError extends Error {}
 
-/** 알림이 연결 문제로 실패하면 이만큼 기다렸다가 다시 보내요 (처음 + 두 번 더). */
+/** 알림이 연결 문제로 실패하면 이만큼 기다렸다가 다시 보낸다 (처음 + 두 번 더). */
 const SEND_RETRY_DELAYS_MS = [3_000, 10_000];
 
-/** 텔레그램 봇 API. 오류 메시지에 토큰이 섞여 나가지 않게 가려요. */
+/** 텔레그램 봇 API. 오류 메시지에 토큰이 섞여 나가지 않게 가린다. */
 export class TelegramBot {
   constructor(
     private readonly token: string,
@@ -87,13 +87,13 @@ export class TelegramBot {
     return this.call("getMe");
   }
 
-  /** 봇에게 말을 건 1:1 대화방. waitSeconds 동안은 새 메시지가 올 때까지 기다려요 (최대 50초). */
+  /** 봇에게 말을 건 1:1 대화방. waitSeconds 동안은 새 메시지가 올 때까지 기다린다 (최대 50초). */
   async chats(waitSeconds = 0): Promise<TelegramChat[]> {
     const wait = Math.max(0, Math.min(50, Math.floor(waitSeconds)));
     return privateChats(await this.call<unknown>("getUpdates", { timeout: wait }, (wait + 15) * 1000));
   }
 
-  /** 연결 문제로 실패하면 잠깐 기다렸다가 두 번 더 보내 봐요. 텔레그램이 거절한 경우(토큰·대화방 오류)는 바로 실패해요. */
+  /** 연결 문제로 실패하면 잠깐 기다렸다가 두 번 더 보내 본다. 텔레그램이 거절한 경우(토큰·대화방 오류)는 바로 실패한다. */
   async send(chatId: string | number, text: string): Promise<void> {
     const body = { chat_id: chatId, text: text.slice(0, 4000), disable_web_page_preview: true };
     for (let attempt = 0; ; attempt++) {
@@ -109,7 +109,7 @@ export class TelegramBot {
   }
 }
 
-/** fetch 의 'fetch failed' 뒤에 숨은 실제 이유(ETIMEDOUT 등)까지 보여줘요. */
+/** fetch 의 'fetch failed' 뒤에 숨은 실제 이유(ETIMEDOUT 등)까지 보여준다. */
 function connectReason(err: unknown): string {
   const cause = (err as { cause?: { code?: unknown; message?: unknown } })?.cause;
   const detail = typeof cause?.code === "string" ? cause.code : typeof cause?.message === "string" ? cause.message : "";

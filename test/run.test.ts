@@ -37,7 +37,7 @@ async function setup(opts: { decision?: ConstructorParameters<typeof FakeAnalyst
 }
 
 describe("runCycle", () => {
-  it("실전 스위치가 꺼져 있으면 판단·계획·리포트까지만 하고 주문은 안 내요", async () => {
+  it("실전 스위치가 꺼져 있으면 판단·계획·리포트까지만 하고 주문은 안 낸다", async () => {
     const t = await setup();
     const out = await runCycle(t.strategy, t.deps, { live: false });
     expect(out.status).toBe("DONE");
@@ -54,7 +54,7 @@ describe("runCycle", () => {
     expect(t.notices[0]?.title).toMatch(/^\[실전 스위치 꺼짐\]/);
   });
 
-  it("실전이면 계획대로 주문하고 장부에 남겨요", async () => {
+  it("실전이면 계획대로 주문하고 장부에 남긴다", async () => {
     const t = await setup();
     const out = await runCycle(t.strategy, t.deps, { live: true });
     expect(out.status).toBe("DONE");
@@ -72,7 +72,7 @@ describe("runCycle", () => {
     expect((await loadState(t.paths.state)).live?.lastDecisionAt).toBe(MON_1005.toISOString());
   });
 
-  it("리밸런싱 주기 전에는 AI 를 부르지 않고, 주기가 되면 이전 결정과 봇 보유를 넘겨요", async () => {
+  it("리밸런싱 주기 전에는 AI 를 부르지 않고, 주기가 되면 이전 결정과 봇 보유를 넘긴다", async () => {
     const t = await setup();
     await runCycle(t.strategy, t.deps, { live: true });
     t.clock.now = new Date(MON_1005.getTime() + DAY);
@@ -87,11 +87,11 @@ describe("runCycle", () => {
       ["111111", 2],
       ["222222", 1],
     ]);
-    // 같은 결정이면 차이가 작아서 추가 주문이 없어요
+    // 같은 결정이면 차이가 작아서 추가 주문이 없다
     expect(t.broker.orders).toHaveLength(2);
   });
 
-  it("장 시간이 아니면 아무것도 안 해요", async () => {
+  it("장 시간이 아니면 아무것도 안 한다", async () => {
     const t = await setup();
     t.clock.now = new Date("2026-12-07T08:00:00+09:00");
     const out = await runCycle(t.strategy, t.deps, { live: true });
@@ -100,12 +100,12 @@ describe("runCycle", () => {
     expect(t.analyst.inputs).toHaveLength(0);
   });
 
-  it("실전 모드에서는 --anytime 을 거부해요", async () => {
+  it("실전 모드에서는 --anytime 을 거부한다", async () => {
     const t = await setup();
     await expect(runCycle(t.strategy, t.deps, { live: true, anytime: true })).rejects.toThrow(/anytime/);
   });
 
-  it("멈춰 있으면 하루에 한 번만 알리고 아무것도 안 해요", async () => {
+  it("멈춰 있으면 하루에 한 번만 알리고 아무것도 안 한다", async () => {
     const t = await setup();
     await saveState(t.paths.state, { halted: { reason: "테스트 멈춤", at: MON_1005.toISOString() } });
     expect((await runCycle(t.strategy, t.deps, { live: true })).status).toBe("HALTED");
@@ -114,14 +114,14 @@ describe("runCycle", () => {
     expect(t.analyst.inputs).toHaveLength(0);
   });
 
-  it("STOP 파일이 있으면 쉬어요", async () => {
+  it("STOP 파일이 있으면 쉰다", async () => {
     const t = await setup();
     await writeFile(t.paths.stopFile, "");
     expect((await runCycle(t.strategy, t.deps, { live: true })).status).toBe("SKIPPED");
     expect(t.broker.calls).toEqual([]);
   });
 
-  it("사용자가 원래 가진 주식은 봇 몫으로 치지 않아요", async () => {
+  it("사용자가 원래 가진 주식은 봇 몫으로 치지 않는다", async () => {
     const t = await setup({ decision: decision([["111111", 0], ["222222", 0]]) });
     t.broker.holdings.set("111111", 10);
     const out = await runCycle(t.strategy, t.deps, { live: true });
@@ -130,7 +130,7 @@ describe("runCycle", () => {
     expect(t.analyst.inputs[0]?.portfolio.positions).toEqual([]);
   });
 
-  it("평가 금액이 손실 한도 아래로 내려가면 멈춰요", async () => {
+  it("평가 금액이 손실 한도 아래로 내려가면 멈춘다", async () => {
     const t = await setup();
     await runCycle(t.strategy, t.deps, { live: true }); // 111111 2주, 222222 1주 매수
     t.broker.setPrice("111111", 5_000);
@@ -144,7 +144,7 @@ describe("runCycle", () => {
     expect(t.notices.at(-1)?.level).toBe("error");
   });
 
-  it("판단하는 날이 아니어도 손실 한도는 매번 확인해요 (AI 는 부르지 않아요)", async () => {
+  it("판단하는 날이 아니어도 손실 한도는 매번 확인한다 (AI 는 부르지 않는다)", async () => {
     const t = await setup();
     await runCycle(t.strategy, t.deps, { live: true }); // 111111 2주, 222222 1주 매수
     t.broker.setPrice("111111", 5_000);
@@ -156,7 +156,7 @@ describe("runCycle", () => {
     expect(t.analyst.inputs).toHaveLength(1);
   });
 
-  it("손실 한도 안쪽이면 판단하는 날이 아닐 땐 그냥 쉬어요", async () => {
+  it("손실 한도 안쪽이면 판단하는 날이 아닐 땐 그냥 쉰다", async () => {
     const t = await setup();
     await runCycle(t.strategy, t.deps, { live: true });
     t.clock.now = new Date(MON_1005.getTime() + DAY);
@@ -166,7 +166,7 @@ describe("runCycle", () => {
     expect(t.notices.filter((n) => n.level === "error")).toEqual([]);
   });
 
-  it("응답이 끊겨 결과를 모르면 남은 주문을 멈추고, 다음 실행 때 주문 목록에서 찾아 이어가요", async () => {
+  it("응답이 끊겨 결과를 모르면 남은 주문을 멈추고, 다음 실행 때 주문 목록에서 찾아 이어 간다", async () => {
     const t = await setup();
     t.broker.onCreate = (_req, n) => (n === 1 ? "lost" : "fill"); // 실제로는 체결됐는데 응답만 끊김
     const first = await runCycle(t.strategy, t.deps, { live: true });
@@ -183,13 +183,13 @@ describe("runCycle", () => {
     expect(second.status).toBe("DONE");
     const ledger = await Ledger.load(t.paths.ledger);
     expect(ledger.entries[0]).toMatchObject({ orderId: "ord-1", status: "FILLED", filledQuantity: 2 });
-    // 이미 산 111111 은 다시 사지 않고, 못 낸 222222 만 사요
+    // 이미 산 111111 은 다시 사지 않고, 못 낸 222222 만 산다
     expect(t.broker.orders.map((o) => o.symbol)).toEqual(["111111", "222222"]);
     state = await loadState(t.paths.state);
     expect(state.live?.lastDecisionAt).toBe(t.clock.now.toISOString());
   });
 
-  it("접수 안 된 주문은 15분 뒤 '접수 안 됨'으로 정리하고 다시 판단해요", async () => {
+  it("접수 안 된 주문은 15분 뒤 '접수 안 됨'으로 정리하고 다시 판단한다", async () => {
     const t = await setup();
     t.broker.onCreate = (_req, n) => (n === 1 ? new TypeError("fetch failed") : "fill");
     await runCycle(t.strategy, t.deps, { live: true });
@@ -208,7 +208,7 @@ describe("runCycle", () => {
     expect(ledger.holdings("KR").get("111111")?.quantity).toBe(2);
   });
 
-  it("AI 가 실패하면 매매하지 않고 리포트·알림만 남겨요", async () => {
+  it("AI 가 실패하면 매매하지 않고 리포트·알림만 남긴다", async () => {
     const t = await setup({ decision: new AnalystError("AI 가 이번 요청에 답하지 않았어요(refusal).") });
     const out = await runCycle(t.strategy, t.deps, { live: true });
     expect(out.status).toBe("AI_FAILED");
@@ -218,7 +218,7 @@ describe("runCycle", () => {
     expect(t.notices.at(-1)?.level).toBe("error");
   });
 
-  it("투자경고 종목은 AI 가 비중을 줘도 사지 않아요", async () => {
+  it("투자경고 종목은 AI 가 비중을 줘도 사지 않는다", async () => {
     const t = await setup();
     t.broker.stocks.get("222222")!.warnings = [
       { warningType: "INVESTMENT_WARNING", exchange: "KRX", startDate: "2026-12-01", endDate: null },
@@ -228,7 +228,7 @@ describe("runCycle", () => {
     expect(t.analyst.inputs[0]?.dossiers.find((d) => d.symbol === "222222")).toMatchObject({ buyBlocked: true });
   });
 
-  it("후보 종목이 비어 있으면 쉬어요", async () => {
+  it("후보 종목이 비어 있으면 쉰다", async () => {
     const t = await setup();
     const out = await runCycle(testStrategy({ universe: [] }), t.deps, { live: true });
     expect(out).toMatchObject({ status: "SKIPPED" });

@@ -3,7 +3,7 @@ import type { Dossier } from "../src/data/dossier";
 import { renderReport, type ReportInput } from "../src/report";
 import { testStrategy } from "./fakes";
 
-// 리포트의 '코드 계산' 표들(재무 체력·밸류에이션, 내부자 거래·공매도, 추정치 변화)이 숫자를 제대로 옮기는지 봐요.
+// 리포트의 '코드 계산' 표들(재무 체력·밸류에이션, 내부자 거래·공매도, 추정치 변화)이 숫자를 제대로 옮기는지 본다.
 
 const now = new Date("2026-12-08T00:35:00+09:00");
 
@@ -91,20 +91,20 @@ const healthy = {
 describe("리포트: 재무 체력·밸류에이션", () => {
   const text = report([dossier("INTC", "인텔", { fundamentals }), dossier("AAPL", "애플", { fundamentals: healthy }), dossier("VOO", "VOO", null)]);
 
-  it("체력 표에 성장·이익률·순현금·주식 수 변화·재무 점수·Z 점수를 적어요", () => {
+  it("체력 표에 성장·이익률·순현금·주식 수 변화·재무 점수·Z 점수를 적는다", () => {
     expect(text).toContain("## 재무 체력·밸류에이션 (코드 계산)");
     expect(text).toContain("| 인텔 (INTC) | -6.1% (5년) | 3.1% · 18.8% | 2.3% | -$24.5B | +8.2% | 4/9 | 1.65 (위험) |");
     // 5년 성장률이 없으면 3년으로, 금융업처럼 Z 가 없으면 빈칸으로
     expect(text).toContain("| 애플 (AAPL) | +15.1% (3년) | 3.1% · 18.8% | 2.3% | $1.2B | -3.1% | 8/9 | - |");
   });
 
-  it("가격 표에 배수, 과거와 견준 위치, 가격에 담긴 성장을 적어요", () => {
-    // 적자면 PER 대신 '적자', 과거 위치는 PER 이 없으면 PSR 로 봐요
+  it("가격 표에 배수, 과거와 견준 위치, 가격에 담긴 성장을 적는다", () => {
+    // 적자면 PER 대신 '적자', 과거 위치는 PER 이 없으면 PSR 로 본다
     expect(text).toContain("| 인텔 (INTC) | 적자 | 1.8배 | 0.9배 | -3.1% | PSR 기준 10년 중 20% | - |");
     expect(text).toContain("| 애플 (AAPL) | 33.1배 | 8.2배 | 12배 | +3.3% | PER 기준 10년 중 90% | 연 +12.3% · +15.7% |");
   });
 
-  it("계산의 한계는 접어 두고, 자료가 없는 종목은 표에서 빼요", () => {
+  it("계산의 한계는 접어 두고, 자료가 없는 종목은 표에서 뺀다", () => {
     expect(text).toContain("<details><summary>계산할 때 주의한 점</summary>");
     expect(text).toContain("- 인텔 (INTC): 단기 차입금은 순현금 계산에서 빠져 있어요 / FCF 가 적자라 가격에 담긴 성장은 계산하지 않았어요");
     expect(text).not.toContain("| VOO |");
@@ -135,7 +135,7 @@ describe("리포트: 내부자 거래·공매도", () => {
     note: "주식 분할이 있어서 그 뒤 보고만 견줬어요",
   };
 
-  it("내부자 장내 매수·매도와 공매도 잔고를 한 표에 적어요", () => {
+  it("내부자 장내 매수·매도와 공매도 잔고를 한 표에 적는다", () => {
     const text = report([dossier("INTC", "인텔", { insiderTrades, shortInterest })]);
     expect(text).toContain("## 내부자 거래·공매도 (코드 계산)");
     expect(text).toContain(
@@ -144,14 +144,14 @@ describe("리포트: 내부자 거래·공매도", () => {
     expect(text).toContain("_* 인텔 (INTC): 주식 분할이 있어서 그 뒤 보고만 견줬어요_");
   });
 
-  it("한쪽 자료만 있어도 나오고, 거래가 없으면 '없음', 발행 주식 수를 모르면 주식 수로 적어요", () => {
+  it("한쪽 자료만 있어도 나오고, 거래가 없으면 '없음', 발행 주식 수를 모르면 주식 수로 적는다", () => {
     const quiet = { ...insiderTrades, last365d: { buys: totals(0, 0, 0), sells: totals(2, 1, 0), otherCount: 0 }, clusterBuy: false };
     const text = report([
       dossier("AAA", "AAA", { insiderTrades: quiet, shortInterest: null }),
       dossier("BBB", "BBB", { insiderTrades: null, shortInterest: { ...shortInterest, pctOfShares: null, change3m: null, percentile2y: null, daysToCover: null, note: undefined } }),
       dossier("CCC", "CCC", { insiderTrades: null, shortInterest: null }),
     ]);
-    // 단가를 몰라 금액이 0 이면 금액은 적지 않아요
+    // 단가를 몰라 금액이 0 이면 금액은 적지 않는다
     expect(text).toContain("| AAA | 없음 | 2건 · 1명 | - | - | - | - | - |");
     expect(text).toContain("| BBB | - | - | 120,000,000주 | - | - | - | 2026-11-13 |");
     expect(text).not.toContain("| CCC |");
@@ -183,7 +183,7 @@ describe("리포트: 애널리스트 추정치 변화", () => {
     ...over,
   });
 
-  it("가까운 분기 하나와 회계연도 하나를 적어요", () => {
+  it("가까운 분기 하나와 회계연도 하나를 적는다", () => {
     const estimates = {
       asOf: "2026-12-07",
       periods: [
@@ -201,13 +201,13 @@ describe("리포트: 애널리스트 추정치 변화", () => {
     expect(text).not.toContain("| VOO |");
   });
 
-  it("자료가 없으면 표를 만들지 않아요", () => {
+  it("자료가 없으면 표를 만들지 않는다", () => {
     expect(report([dossier("INTC", "인텔", { estimates: { asOf: "2026-12-07", periods: [] } })])).not.toContain("애널리스트 추정치 변화");
   });
 });
 
 describe("리포트: AI 웹 조사 비용 줄", () => {
-  it("캐시로 읽고 쓴 토큰을 따로 적어요", () => {
+  it("캐시로 읽고 쓴 토큰을 따로 적는다", () => {
     const text = report([], {
       research: {
         memos: [],
@@ -259,11 +259,11 @@ describe("리포트: 시장 환경", () => {
     issues: [],
   } as unknown as NonNullable<ReportInput["macro"]>;
 
-  it("물가 지수는 지수 값이 아니라 전년 대비 상승률과 그 변화를 적어요", () => {
+  it("물가 지수는 지수 값이 아니라 전년 대비 상승률과 그 변화를 적는다", () => {
     const text = report([], { macro });
     expect(text).toContain("- 시장 긴장도: **32.1/100 (보통)** — VIX 23.26 (50점)");
     expect(text).toContain("| 미국 10년물 국채 금리 | 5.01% | +0.11%p | +0.9%p | 97% | 2026-12-04 |");
-    // 상승률 3.76%, 한 달 전보다 +0.05%p, 1년 전 값은 없어서 빈칸. 주석이 있으면 * 를 붙여요
+    // 상승률 3.76%, 한 달 전보다 +0.05%p, 1년 전 값은 없어서 빈칸. 주석이 있으면 * 를 붙인다
     expect(text).toContain("| 소비자물가지수 (CPI) | 전년 대비 +3.8% | +0.05%p | - | 63% * | 2026-10-01 |");
     expect(text).toContain("| 근원 PCE 물가지수 | 전년 대비 +3.3% | +0.12%p | +0.56%p | 57% | 2026-10-01 |");
     expect(text).toContain("물가 지수는 지수 값이 아니라 전년 대비 상승률로 견줘요");

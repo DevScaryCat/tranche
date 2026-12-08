@@ -46,41 +46,41 @@ export const StrategySchema = z
     maxOrdersPerRun: z.number().int().min(1).max(20).default(6),
     stopIfEquityBelow: z.number().min(0).max(1).default(0.7),
     blockBuyOnWarnings: z.boolean().default(true),
-    /** 시장 흐름을 보여줄 기준 종목 (예: 미국은 SPY·QQQ). 사지는 않고 AI 에게 참고로만 보여줘요. 첫 종목은 초과 수익률 계산 기준이에요. */
+    /** 시장 흐름을 보여줄 기준 종목 (예: 미국은 SPY·QQQ). 사지는 않고 AI 에게 참고로만 보여준다. 첫 종목은 초과 수익률 계산 기준이다. */
     benchmarks: z.array(SymbolSchema).max(5).optional(),
     /**
      * 변동성으로 정하는 종목별 최대 비중: 비중 × 연 변동성 ≤ 이 값.
-     * 0.15 면 변동성 37.5% 이하 종목은 maxWeightPerStock 까지, 50% 면 30%, 75% 면 20% 까지만 담아요. 0 이면 꺼요.
+     * 0.15 면 변동성 37.5% 이하 종목은 maxWeightPerStock 까지, 50% 면 30%, 75% 면 20% 까지만 담는다. 0 이면 끈다.
      */
     maxRiskPerStock: z.number().min(0).max(1).default(0.15),
-    /** 마지막 판단 때 가격보다 이만큼(0.15 = 15%) 오르거나 내린 후보가 있으면 주기 전이라도 다시 판단해요. 0 이면 꺼요. */
+    /** 마지막 판단 때 가격보다 이만큼(0.15 = 15%) 오르거나 내린 후보가 있으면 주기 전이라도 다시 판단한다. 0 이면 끈다. */
     reviewOnMove: z.number().min(0).max(1).default(0.15),
     /**
-     * 변동성 상한을 계산할 때 보는 기간. "60d" 는 최근 60거래일, "1y" 는 최근 1년이에요.
-     * "1y" 는 급락 직후에도 상한이 덜 출렁여요 (1년치 일봉이 없으면 60거래일로 계산해요).
+     * 변동성 상한을 계산할 때 보는 기간. "60d" 는 최근 60거래일, "1y" 는 최근 1년이다.
+     * "1y" 는 급락 직후에도 상한이 덜 출렁인다 (1년치 일봉이 없으면 60거래일로 계산한다).
      */
     volatilityWindow: z.enum(["60d", "1y"]).default("60d"),
     /**
-     * 변동성 상한을 넘은 보유 종목을 팔아서 맞출지 정해요.
-     * false 면 변동성 상한은 '더 사는 것'만 막고, 이미 가진 주식을 변동성 때문에 팔지는 않아요.
-     * (종목당 최대 비중 maxWeightPerStock 은 어느 쪽이든 항상 지켜요.)
+     * 변동성 상한을 넘은 보유 종목을 팔아서 맞출지 정한다.
+     * false 면 변동성 상한은 '더 사는 것'만 막고, 이미 가진 주식을 변동성 때문에 팔지는 않는다.
+     * (종목당 최대 비중 maxWeightPerStock 은 어느 쪽이든 항상 지킨다.)
      */
     sellOnVolatilityCap: z.boolean().default(true),
     /**
-     * 나눠 사기: 한 번 판단에서 한 종목의 비중을 이만큼(0.15 = 15%p)까지만 올려요.
-     * 큰 금액을 한 번에 사지 않고 여러 번에 나눠 사게 해요. 1 이면 제한이 없어요.
+     * 나눠 사기: 한 번 판단에서 한 종목의 비중을 이만큼(0.15 = 15%p)까지만 올린다.
+     * 큰 금액을 한 번에 사지 않고 여러 번에 나눠 사게 한다. 1 이면 제한이 없다.
      */
     maxBuyStepPerDecision: z.number().gt(0).max(1).default(1),
     /**
      * 하락장(코드가 매긴 시장 국면)일 때 나눠 사기 폭에 곱하는 값. 0.5 면 한 번에 올리는 폭이 절반이 돼서,
-     * 더 내려갔을 때 살 현금이 남아요. 1 이면 국면과 상관없이 같아요.
+     * 더 내려갔을 때 살 현금이 남는다. 1 이면 국면과 상관없이 같다.
      */
     bearMarketBuyStepFactor: z.number().gt(0).max(1).default(0.5),
-    /** 종목별 투자자 메모. AI 에게 '계좌 주인의 생각'으로 전해요. */
+    /** 종목별 투자자 메모. AI 에게 '계좌 주인의 생각'으로 전한다. */
     investorNotes: z.record(SymbolSchema, z.string().trim().min(1).max(500)).default({}),
-    /** 계좌 주인의 투자 원칙 (종목과 상관없는 생각). AI 에게 '계좌 주인의 원칙'으로 전해요. */
+    /** 계좌 주인의 투자 원칙 (종목과 상관없는 생각). AI 에게 '계좌 주인의 원칙'으로 전한다. */
     investorProfile: z.string().trim().min(1).max(2000).optional(),
-    /** 가격 감시: 현재가가 below 이하로 내려오면 텔레그램으로 알리고 주기와 상관없이 바로 판단해요. */
+    /** 가격 감시: 현재가가 below 이하로 내려오면 텔레그램으로 알리고 주기와 상관없이 바로 판단한다. */
     priceAlerts: z
       .array(z.object({ symbol: SymbolSchema, below: z.number().positive() }))
       .max(30)
@@ -97,22 +97,22 @@ export const StrategySchema = z
         maxTokens: z.number().int().min(4000).max(128000).default(32000),
         /** 강세·약세 연구원 토론 뒤 포트폴리오 매니저가 결정 (API 3번 호출). false 면 매니저 혼자 1번에 결정 */
         debate: z.boolean().default(true),
-        /** 한 달 AI 비용 한도 (USD, 추정치). 넘으면 그달엔 AI 판단을 쉬어요. 0 이면 한도 없음 */
+        /** 한 달 AI 비용 한도 (USD, 추정치). 넘으면 그달엔 AI 판단을 쉰다. 0 이면 한도 없음 */
         monthlyBudgetUsd: z.number().min(0).default(90),
         /**
          * 판단 전에 AI 가 웹을 검색해 최신 정보를 모으는 조사 단계 (미국 주식만).
-         * 종목마다 한 번, 시장 전체에 한 번 조사 메모를 쓰고, 그 메모를 강세·약세 토론과 최종 결정에 함께 넘겨요.
+         * 종목마다 한 번, 시장 전체에 한 번 조사 메모를 쓰고, 그 메모를 강세·약세 토론과 최종 결정에 함께 넘긴다.
          */
         research: z
           .object({
             enabled: z.boolean().default(true),
-            /** 조사에 쓸 모델. 비우면 ai.model 과 같아요 */
+            /** 조사에 쓸 모델. 비우면 ai.model 과 같다 */
             model: z.string().min(1).optional(),
             effort: z.enum(["low", "medium", "high", "xhigh", "max"]).default("medium"),
             maxTokens: z.number().int().min(4000).max(64000).default(20000),
-            /** 조사 한 건당 웹 검색 횟수 상한 (검색 1회 약 $0.01 + 읽은 글의 토큰 값). 시장 전체 조사는 주제가 넓어서 이 값의 2배까지 써요 */
+            /** 조사 한 건당 웹 검색 횟수 상한 (검색 1회 약 $0.01 + 읽은 글의 토큰 값). 시장 전체 조사는 주제가 넓어서 이 값의 2배까지 쓴다 */
             maxSearches: z.number().int().min(1).max(20).default(6),
-            /** 조사 한 건당 웹 페이지 읽기 횟수 상한 (0 이면 읽지 않아요). 시장 전체 조사는 2번 더 읽어요 */
+            /** 조사 한 건당 웹 페이지 읽기 횟수 상한 (0 이면 읽지 않는다). 시장 전체 조사는 2번 더 읽는다 */
             maxFetches: z.number().int().min(0).max(20).default(4),
             /** 시장 전체(거시 환경) 조사도 할지 */
             market: z.boolean().default(true),
@@ -188,7 +188,7 @@ export const EnvSchema = z.object({
   NAVER_CLIENT_SECRET: optionalString,
   DART_API_KEY: optionalString,
   FINNHUB_API_KEY: optionalString,
-  /** 미국 거시 지표(FRED). 없어도 키 없이 받는 방식으로 돌아요 */
+  /** 미국 거시 지표(FRED). 없어도 키 없이 받는 방식으로 돈다 */
   FRED_API_KEY: optionalString,
   ALPHAVANTAGE_API_KEY: optionalString,
   SEC_USER_AGENT: z.preprocess(
@@ -206,7 +206,7 @@ export const EnvSchema = z.object({
 });
 export type Env = z.infer<typeof EnvSchema>;
 
-/** .env 를 읽고 검증해요. 이미 셸에 있는 환경변수가 우선이에요. */
+/** .env 를 읽고 검증한다. 이미 셸에 있는 환경변수가 우선이다. */
 export function loadEnv(envPath: string): Env {
   const hasFile = existsSync(envPath);
   if (hasFile) process.loadEnvFile(envPath);
@@ -223,7 +223,7 @@ export function isLiveTrading(env: Env): boolean {
   return env.LIVE_TRADING?.toLowerCase() === "true";
 }
 
-/** .env 글에서 KEY= 줄의 값만 바꿔요. 없으면 끝에 붙여요. 다른 줄은 그대로 둬요. */
+/** .env 글에서 KEY= 줄의 값만 바꾼다. 없으면 끝에 붙인다. 다른 줄은 그대로 둔다. */
 export function setEnvLine(text: string, key: string, value: string): string {
   const re = new RegExp(`^\\s*(export\\s+)?${key}\\s*=`);
   let found = false;
@@ -237,7 +237,7 @@ export function setEnvLine(text: string, key: string, value: string): string {
   return `${base}${key}=${value}\n`;
 }
 
-/** .env 의 한 항목만 바꿔 저장해요. 중간에 끊겨도 키가 날아가지 않게 임시 파일에 쓴 뒤 바꿔치기해요. */
+/** .env 의 한 항목만 바꿔 저장한다. 중간에 끊겨도 키가 날아가지 않게 임시 파일에 쓴 뒤 바꿔치기한다. */
 export async function writeEnvValue(envPath: string, key: string, value: string): Promise<void> {
   const text = existsSync(envPath) ? await readFile(envPath, "utf8") : "";
   const tmp = `${envPath}.${process.pid}.tmp`;

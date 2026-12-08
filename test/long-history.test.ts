@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { computeLongTermStats } from "../src/data/long-history";
 import type { Candle } from "../src/toss/types";
 
-/** 2001-01-01 은 월요일이에요. i 번째 평일 = 시작일 + 7 × ⌊i/5⌋ + (i % 5) 일 */
+/** 2001-01-01 은 월요일이다. i 번째 평일 = 시작일 + 7 × ⌊i/5⌋ + (i % 5) 일 */
 const START = "2001-01-01";
 
 /** START 부터 평일(월~금)만 이어지는 날짜 n개 */
@@ -17,7 +17,7 @@ function weekdays(n: number): string[] {
   return out;
 }
 
-/** 옛날 → 최신 종가 목록을, 최신 봉이 먼저 오는 일봉으로 바꿔요 (날짜는 평일만 이어져요). */
+/** 옛날 → 최신 종가 목록을, 최신 봉이 먼저 오는 일봉으로 바꾼다 (날짜는 평일만 이어진다). */
 function candles(closesOldestFirst: number[]): Candle[] {
   const dates = weekdays(closesOldestFirst.length);
   return closesOldestFirst
@@ -35,20 +35,20 @@ function candles(closesOldestFirst: number[]): Candle[] {
 
 const fill = (n: number, value: number) => Array.from({ length: n }, () => value);
 const range = (n: number, f: (i: number) => number) => Array.from({ length: n }, (_, i) => f(i));
-/** 100 과 105 를 하루씩 오가요 (100 에서 시작) */
+/** 100 과 105 를 하루씩 오간다 (100 에서 시작) */
 const zigzag = (n: number) => range(n, (i) => (i % 2 === 0 ? 100 : 105));
 
 const NO_HORIZONS = { y3: null, y5: null, y10: null, y20: null };
 const NO_WINDOWS = { y5: null, y10: null, y20: null };
 
 describe("장기 흐름: 자료가 부족할 때", () => {
-  it("쓸 수 있는 봉이 250개보다 적으면 null 이에요", () => {
+  it("쓸 수 있는 봉이 250개보다 적으면 null 이다", () => {
     expect(computeLongTermStats([])).toBeNull();
     expect(computeLongTermStats(candles(fill(249, 100)))).toBeNull();
     expect(computeLongTermStats(candles(fill(250, 100)))).not.toBeNull();
   });
 
-  it("종가나 날짜가 깨진 봉은 세지 않아요", () => {
+  it("종가나 날짜가 깨진 봉은 세지 않는다", () => {
     const zeroClose = candles(fill(250, 100));
     zeroClose[10] = { ...zeroClose[10]!, closePrice: "0" };
     expect(computeLongTermStats(zeroClose)).toBeNull();
@@ -61,13 +61,13 @@ describe("장기 흐름: 자료가 부족할 때", () => {
     badDate[249] = { ...badDate[249]!, timestamp: "날짜 없음" };
     expect(computeLongTermStats(badDate)).toBeNull();
 
-    // 깨진 봉을 빼고도 250개가 남으면 계산해요
+    // 깨진 봉을 빼고도 250개가 남으면 계산한다
     const enough = candles(fill(251, 100));
     enough[5] = { ...enough[5]!, closePrice: "0" };
     expect(computeLongTermStats(enough)?.bars).toBe(250);
   });
 
-  it("기간이 모자란 지표만 null 로 비워 둬요", () => {
+  it("기간이 모자란 지표만 null 로 비워 둔다", () => {
     // 100 → 349 로 매일 1씩 오르는 250개 봉
     const s = computeLongTermStats(candles(range(250, (i) => 100 + i)))!;
     expect(s).toMatchObject({ since: "2001-01-01", bars: 250, lastClose: 349 });
@@ -82,8 +82,8 @@ describe("장기 흐름: 자료가 부족할 때", () => {
     expect(s.volatility3y).toBeNull();
   });
 
-  it("수익률은 그 거래일 수보다 봉이 하나 더 있어야 계산해요", () => {
-    // 756개: 3년 전 종가가 아직 없어요
+  it("수익률은 그 거래일 수보다 봉이 하나 더 있어야 계산한다", () => {
+    // 756개: 3년 전 종가가 아직 없다
     expect(computeLongTermStats(candles(range(756, (i) => 100 + i)))!.returns.y3).toBeNull();
     // 757개: 100 → 856, +756%. 연율은 8.56^(1/3) - 1 = 104.56%
     const s = computeLongTermStats(candles(range(757, (i) => 100 + i)))!;
@@ -96,7 +96,7 @@ describe("장기 흐름: 꾸준히 오르기만 한 종목", () => {
   // 5년(1260거래일)마다 정확히 2배가 되는 5041개 봉: 100 → 1600
   const s = computeLongTermStats(candles(range(5041, (i) => 100 * 2 ** (i / 1260))))!;
 
-  it("기간·최고가를 알려주고, 지금이 최고가라 '처음 닿은 날'과 하락은 없어요", () => {
+  it("기간·최고가를 알려주고, 지금이 최고가라 '처음 닿은 날'과 하락은 없다", () => {
     expect(s.since).toBe("2001-01-01");
     expect(s.bars).toBe(5041);
     // 5040번째 평일 = 시작 + 7 × 1008 = 7056일 → 7056 / 365.25 = 19.3년
@@ -109,19 +109,19 @@ describe("장기 흐름: 꾸준히 오르기만 한 종목", () => {
     expect(s.currentDrawdown).toBeNull();
   });
 
-  it("총수익률은 기간마다 다르지만 연율(CAGR)은 모두 2^(1/5) - 1 = 14.87% 예요", () => {
+  it("총수익률은 기간마다 다르지만 연율(CAGR)은 모두 2^(1/5) - 1 = 14.87% 다", () => {
     // 3년: 2^(756/1260) - 1 = 2^0.6 - 1 = 51.57%, 5년 2배, 10년 4배, 20년 16배
     expect(s.returns).toEqual({ y3: 0.5157, y5: 1, y10: 3, y20: 15 });
     expect(s.cagr).toEqual({ y3: 0.1487, y5: 0.1487, y10: 0.1487, y20: 0.1487 });
   });
 
-  it("구간 안에서 가장 비싸요 (백분위는 지금보다 낮았던 날만 세서, 마지막 봉 몫만큼 1 보다 작아요)", () => {
+  it("구간 안에서 가장 비싸다 (백분위는 지금보다 낮았던 날만 세서, 마지막 봉 몫만큼 1 보다 작다)", () => {
     expect(s.rangePosition).toEqual({ y5: 1, y10: 1, y20: 1 });
     // 1259/1260, 2519/2520, 5039/5040
     expect(s.pricePercentile).toEqual({ y5: 0.9992, y10: 0.9996, y20: 0.9998 });
   });
 
-  it("매일 같은 비율로 오르면 변동성은 0 이에요", () => {
+  it("매일 같은 비율로 오르면 변동성은 0 이다", () => {
     expect(s.volatility1y).toBe(0);
     expect(s.volatility3y).toBe(0);
   });
@@ -139,7 +139,7 @@ describe("장기 흐름: 큰 하락", () => {
   ];
   const s = computeLongTermStats(candles(crash))!;
 
-  it("회복한 하락과 아직 진행 중인 하락을 깊은 순서로 알려줘요", () => {
+  it("회복한 하락과 아직 진행 중인 하락을 깊은 순서로 알린다", () => {
     expect(s.drawdowns).toEqual([
       {
         peakDate: "2001-05-21", // 100번
@@ -147,7 +147,7 @@ describe("장기 흐름: 큰 하락", () => {
         depth: -0.5,
         recoveredDate: "2001-12-17", // 250번
         tradingDaysToTrough: 50,
-        tradingDaysToRecover: 150, // 고점부터 세요
+        tradingDaysToRecover: 150, // 고점부터 센다
       },
       {
         peakDate: "2002-02-25", // 300번
@@ -160,7 +160,7 @@ describe("장기 흐름: 큰 하락", () => {
     ]);
   });
 
-  it("지금 진행 중인 하락은 현재 낙폭과 가장 깊었던 낙폭을 따로 알려줘요", () => {
+  it("지금 진행 중인 하락은 현재 낙폭과 가장 깊었던 낙폭을 따로 알린다", () => {
     expect(s.currentDrawdown).toEqual({
       peakDate: "2002-02-25",
       depth: -0.25,
@@ -175,12 +175,12 @@ describe("장기 흐름: 큰 하락", () => {
     expect(s.years).toBe(1.3);
   });
 
-  it("지금 가격(225)에 처음 닿은 날은 두 번째 상승 구간의 263번(226)이에요", () => {
+  it("지금 가격(225)에 처음 닿은 날은 두 번째 상승 구간의 263번(226)이다", () => {
     // 263번 = 시작 + 367일, 350번 = 시작 + 490일 → 123일 전 = 0.34년
     expect(s.priceFirstReached).toEqual({ date: "2002-01-03", yearsAgo: 0.3, beforeDataStart: false });
   });
 
-  it("-30% 이상 빠진 하락만, 깊은 순서로 5개까지 남겨요", () => {
+  it("-30% 이상 빠진 하락만, 깊은 순서로 5개까지 남긴다", () => {
     const dips = [60, 80, 30, 70, 50, 65, 45, 70.01]; // -40%, -20%, -70%, -30%, -50%, -35%, -55%, -29.99%
     const many = computeLongTermStats(candles([...fill(250, 100), ...dips.flatMap((low) => [low, 100])]))!;
     expect(many.drawdowns.map((d) => d.depth)).toEqual([-0.7, -0.55, -0.5, -0.4, -0.35]);
@@ -196,13 +196,13 @@ describe("장기 흐름: 큰 하락", () => {
     expect(many.currentDrawdown).toBeNull();
   });
 
-  it("딱 -30% 는 남기고 -29.99% 는 빼요", () => {
+  it("딱 -30% 는 남기고 -29.99% 는 뺀다", () => {
     const edge = computeLongTermStats(candles([...fill(250, 100), 70, 100, 70.01, 100]))!;
     expect(edge.drawdowns.map((d) => d.depth)).toEqual([-0.3]);
   });
 
-  it("고점이 여러 날 이어지면 떨어지기 직전 날을 고점으로 봐요", () => {
-    // 0~249번이 모두 100, 250번에 60 으로 떨어진 뒤 회복하지 못해요
+  it("고점이 여러 날 이어지면 떨어지기 직전 날을 고점으로 본다", () => {
+    // 0~249번이 모두 100, 250번에 60 으로 떨어진 뒤 회복하지 못한다
     const plateau = computeLongTermStats(candles([...fill(250, 100), 60, 70]))!;
     expect(plateau.currentDrawdown).toEqual({
       peakDate: "2001-12-14", // 249번
@@ -216,8 +216,8 @@ describe("장기 흐름: 큰 하락", () => {
 });
 
 describe("장기 흐름: 지금 가격에 처음 닿은 날", () => {
-  it("몇 년 전에 이미 지금 가격을 넘었으면 그날과 지난 햇수를 알려줘요", () => {
-    // 10번에 150 을 찍고 80 으로 내려앉았다가 1310번에 140 까지 올라왔어요
+  it("몇 년 전에 이미 지금 가격을 넘었으면 그날과 지난 햇수를 알린다", () => {
+    // 10번에 150 을 찍고 80 으로 내려앉았다가 1310번에 140 까지 올라왔다
     const s = computeLongTermStats(candles([...fill(10, 100), 150, ...fill(1299, 80), 140]))!;
     // 10번 = 시작 + 14일, 1310번 = 시작 + 1834일 → 1820일 = 4.98년 전
     expect(s.priceFirstReached).toEqual({ date: "2001-01-15", yearsAgo: 5, beforeDataStart: false });
@@ -240,19 +240,19 @@ describe("장기 흐름: 지금 가격에 처음 닿은 날", () => {
     ]);
   });
 
-  it("자료의 첫 봉부터 지금보다 비쌌으면 beforeDataStart 로 알려줘요", () => {
+  it("자료의 첫 봉부터 지금보다 비쌌으면 beforeDataStart 로 알린다", () => {
     const s = computeLongTermStats(candles([200, ...fill(259, 100), 150]))!;
     // 260번째 평일 = 시작 + 364일 → 1.0년
     expect(s.priceFirstReached).toEqual({ date: "2001-01-01", yearsAgo: 1, beforeDataStart: true });
     expect(s.years).toBe(1);
   });
 
-  it("예전 최고가와 같은 값으로 돌아오면 예전 그날이 '처음 닿은 날'이에요", () => {
+  it("예전 최고가와 같은 값으로 돌아오면 예전 그날이 '처음 닿은 날'이다", () => {
     // 100번에 150, 그 뒤 100 으로 내려갔다가 251번에 다시 150
     const s = computeLongTermStats(candles([...fill(100, 100), 150, ...fill(150, 100), 150]))!;
     // 100번 = 시작 + 140일, 251번 = 시작 + 351일 → 211일 = 0.58년 전
     expect(s.priceFirstReached).toEqual({ date: "2001-05-21", yearsAgo: 0.6, beforeDataStart: false });
-    // 최고가 날짜는 가장 최근 날이고, 고점을 되찾았으니 진행 중인 하락은 없어요
+    // 최고가 날짜는 가장 최근 날이고, 고점을 되찾았으니 진행 중인 하락은 없다
     expect(s.allTimeHigh).toEqual({ close: 150, date: "2001-12-18" });
     expect(s.fromAllTimeHigh).toBe(0);
     expect(s.currentDrawdown).toBeNull();
@@ -273,17 +273,17 @@ describe("장기 흐름: 구간 안에서의 위치", () => {
   // 최근 5년(1260개): 150 × 252, 50 × 252, 100 × 504, 125 × 252 → 최저 50, 최고 150, 지금 125
   const fiveYears = [...fill(252, 150), ...fill(252, 50), ...fill(504, 100), ...fill(252, 125)];
 
-  it("최저~최고 사이의 위치와, 지금보다 쌌던 날의 비율을 계산해요", () => {
+  it("최저~최고 사이의 위치와, 지금보다 쌌던 날의 비율을 계산한다", () => {
     const s = computeLongTermStats(candles(fiveYears))!;
     // (125 - 50) / (150 - 50) = 0.75
     expect(s.rangePosition).toEqual({ ...NO_WINDOWS, y5: 0.75 });
-    // 125 보다 낮은 날 = 252 + 504 = 756개 → 756 / 1260 = 0.6 (125 인 날은 세지 않아요)
+    // 125 보다 낮은 날 = 252 + 504 = 756개 → 756 / 1260 = 0.6 (125 인 날은 세지 않는다)
     expect(s.pricePercentile).toEqual({ ...NO_WINDOWS, y5: 0.6 });
-    // 봉이 딱 1260개면 구간은 채워졌지만 1260거래일 전 종가는 없어요
+    // 봉이 딱 1260개면 구간은 채워졌지만 1260거래일 전 종가는 없다
     expect(s.returns.y5).toBeNull();
   });
 
-  it("구간 밖의 옛날 가격은 그 구간 계산에 넣지 않아요", () => {
+  it("구간 밖의 옛날 가격은 그 구간 계산에 넣지 않는다", () => {
     // 앞에 1000 × 630, 10 × 630 을 붙인 2520개 봉
     const s = computeLongTermStats(candles([...fill(630, 1000), ...fill(630, 10), ...fiveYears]))!;
     // 5년 구간은 그대로, 10년 구간은 최저 10 · 최고 1000 → (125 - 10) / 990 = 0.1162
@@ -295,7 +295,7 @@ describe("장기 흐름: 구간 안에서의 위치", () => {
     expect(s.returns).toEqual({ y3: 1.5, y5: 11.5, y10: null, y20: null });
   });
 
-  it("구간 내내 가격이 같으면 위치는 null, 백분위는 0 이에요", () => {
+  it("구간 내내 가격이 같으면 위치는 null, 백분위는 0 이다", () => {
     const s = computeLongTermStats(candles(fill(1260, 100)))!;
     expect(s.rangePosition.y5).toBeNull();
     expect(s.pricePercentile.y5).toBe(0);
@@ -303,7 +303,7 @@ describe("장기 흐름: 구간 안에서의 위치", () => {
 });
 
 describe("장기 흐름: 연율 수익률(CAGR)", () => {
-  it("총수익률을 연수로 나눠 복리로 풀어요", () => {
+  it("총수익률을 연수로 나눠 복리로 푼다", () => {
     // 5041개 봉: 20년 전 100, 10년 전 200, 5년 전 250, 3년 전 320, 지금 400
     const closes = range(5041, (i) => (i < 2520 ? 100 : i < 3780 ? 200 : i < 4284 ? 250 : i < 5040 ? 320 : 400));
     const s = computeLongTermStats(candles(closes))!;
@@ -320,8 +320,8 @@ describe("장기 흐름: 연율 수익률(CAGR)", () => {
 describe("장기 흐름: 변동성", () => {
   const a = Math.log(1.05); // 하루 ±5% 의 로그수익률
 
-  it("1년 변동성은 최근 252개, 3년 변동성은 최근 756개 일간 수익률로 계산해요", () => {
-    // 600일 동안 꼼짝 않다가(수익률 0), 마지막 252일은 100 ↔ 105 를 오가요
+  it("1년 변동성은 최근 252개, 3년 변동성은 최근 756개 일간 수익률로 계산한다", () => {
+    // 600일 동안 꼼짝 않다가(수익률 0), 마지막 252일은 100 ↔ 105 를 오간다
     const s = computeLongTermStats(candles([...fill(600, 100), ...range(252, (i) => (i % 2 === 0 ? 105 : 100))]))!;
     // 최근 252개: +a, -a 가 126번씩 → 표본분산 252a²/251
     expect(s.volatility1y).toBeCloseTo(a * Math.sqrt(252 / 251) * Math.sqrt(252), 4);
@@ -331,7 +331,7 @@ describe("장기 흐름: 변동성", () => {
     expect(s.volatility3y).toBe(0.4475);
   });
 
-  it("3년 변동성은 일간 수익률이 400개 이상일 때만, 있는 만큼으로 계산해요", () => {
+  it("3년 변동성은 일간 수익률이 400개 이상일 때만, 있는 만큼으로 계산한다", () => {
     // 봉 400개 = 수익률 399개
     const short = computeLongTermStats(candles(zigzag(400)))!;
     expect(short.volatility3y).toBeNull();
@@ -344,7 +344,7 @@ describe("장기 흐름: 변동성", () => {
 });
 
 describe("장기 흐름: 입력 순서", () => {
-  it("봉이 옛날 순서로 들어와도 날짜순으로 맞춰서 같은 결과를 내요", () => {
+  it("봉이 옛날 순서로 들어와도 날짜순으로 맞춰서 같은 결과를 낸다", () => {
     const closes = [...range(200, (i) => 100 + i), ...range(150, (i) => 299 - i), ...range(100, (i) => 150 + 2 * i)];
     const newestFirst = candles(closes);
     const expected = computeLongTermStats(newestFirst);

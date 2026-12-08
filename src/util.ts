@@ -6,14 +6,14 @@ export type Side = "BUY" | "SELL";
 
 export const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-/** API가 주는 "12345.67" 같은 소수 문자열을 숫자로 바꿔요. 비었거나 숫자가 아니면 fallback. */
+/** API가 주는 "12345.67" 같은 소수 문자열을 숫자로 바꾼다. 비었거나 숫자가 아니면 fallback. */
 export function num(value: string | number | null | undefined, fallback = 0): number {
   if (value === null || value === undefined || value === "") return fallback;
   const n = typeof value === "number" ? value : Number(String(value).replace(/,/g, "").trim());
   return Number.isFinite(n) ? n : fallback;
 }
 
-/** 소수 decimals 자리 아래를 버려요. (부동소수 오차 보정 포함) */
+/** 소수 decimals 자리 아래를 버린다. (부동소수 오차 보정 포함) */
 export function floorTo(value: number, decimals: number): number {
   const f = 10 ** decimals;
   return Math.floor(value * f + 1e-9) / f;
@@ -97,7 +97,7 @@ export async function readJson<T>(path: string, fallback: T): Promise<T> {
   }
 }
 
-/** 중간에 끊겨도 파일이 깨지지 않게 임시 파일에 쓴 뒤 바꿔치기해요. */
+/** 중간에 끊겨도 파일이 깨지지 않게 임시 파일에 쓴 뒤 바꿔치기한다. */
 export async function writeJsonAtomic(path: string, data: unknown, mode = 0o644): Promise<void> {
   await mkdir(dirname(path), { recursive: true });
   const tmp = `${path}.${process.pid}.tmp`;

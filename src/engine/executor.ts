@@ -4,7 +4,7 @@ import type { Broker, CreateOrderRequest, OrderDetail } from "../toss/types";
 import { currencyOf, errorMessage, floorTo, num, roundQty, type Market } from "../util";
 import type { PlannedOrder } from "./rebalance";
 
-/** 호가가 계획할 때의 현재가보다 이만큼 넘게 불리하면 (얇은 호가·급변) 그 주문은 건너뛰어요. */
+/** 호가가 계획할 때의 현재가보다 이만큼 넘게 불리하면 (얇은 호가·급변) 그 주문은 건너뛴다. */
 export const MAX_SLIPPAGE = 0.03;
 
 export type ExecStatus = "DRY_RUN" | "FILLED" | "PARTIAL" | "PENDING" | "SKIPPED" | "FAILED";
@@ -39,8 +39,8 @@ export interface ExecuteOutcome {
 }
 
 /**
- * 주문 계획을 실행해요. 매도를 먼저 하고, 매수 직전에 매수 가능 금액과 예산 잔여분을 다시 확인해요.
- * live 가 false 면 증권사에 아무 요청도 보내지 않아요.
+ * 주문 계획을 실행한다. 매도를 먼저 하고, 매수 직전에 매수 가능 금액과 예산 잔여분을 다시 확인한다.
+ * live 가 false 면 증권사에 아무 요청도 보내지 않는다.
  */
 export async function executePlan(
   broker: Broker,
@@ -96,7 +96,7 @@ export async function executePlan(
   return { results };
 }
 
-/** 주문을 내기 전 준비(호가·수량 조회)에서 난 오류는 그 주문만 건너뛰고 계속해요. */
+/** 주문을 내기 전 준비(호가·수량 조회)에서 난 오류는 그 주문만 건너뛰고 계속한다. */
 async function guarded(order: PlannedOrder, place: () => Promise<PlaceOutcome>): Promise<PlaceOutcome> {
   try {
     return await place();
@@ -135,7 +135,7 @@ async function placeSell(
         committed: 0,
       };
     }
-    // 최우선 매수호가에 지정가로 내면 바로 체결되고, 가격이 호가 단위에 맞아요.
+    // 최우선 매수호가에 지정가로 내면 바로 체결되고, 가격이 호가 단위에 맞는다.
     req = { clientOrderId, symbol: order.symbol, side: "SELL", orderType: "LIMIT", price: String(bid), quantity: String(qty), timeInForce: "DAY" };
   } else {
     req = { clientOrderId, symbol: order.symbol, side: "SELL", orderType: "MARKET", quantity: formatQty(market, qty) };
@@ -188,7 +188,7 @@ async function submit(
   reserve: number,
 ): Promise<PlaceOutcome> {
   const { clientOrderId } = req;
-  // 보내기 전에 먼저 장부에 적어요. 중간에 끊겨도 '보냈을 수 있는 주문'을 놓치지 않게요.
+  // 중간에 끊겨도 '보냈을 수 있는 주문'을 놓치지 않게 보내기 전에 먼저 장부에 적는다.
   await ledger.add({
     clientOrderId,
     orderId: null,
@@ -215,7 +215,7 @@ async function submit(
     orderId = (await broker.createOrder(req)).orderId;
     await ledger.update(clientOrderId, { orderId, status: "PENDING" });
   } catch (err) {
-    // 4xx(429 포함)는 증권사가 주문을 받지 않았다는 뜻이에요. 처리 중(request-in-progress)·5xx·네트워크 오류는 결과를 알 수 없어요.
+    // 4xx(429 포함)는 증권사가 주문을 받지 않았다는 뜻이다. 처리 중(request-in-progress)·5xx·네트워크 오류는 결과를 알 수 없다.
     const definitelyRejected =
       err instanceof TossApiError && err.status >= 400 && err.status < 500 && err.code !== "request-in-progress";
     if (definitelyRejected) {

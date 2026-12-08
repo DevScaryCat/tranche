@@ -7,7 +7,7 @@ const serverBlock = () =>
   buildCronBlock({ root: "/home/ubuntu/bot", nodePath: "/usr/bin/node", logsDir: "/home/ubuntu/bot/logs", times: usTimes() });
 
 describe("리눅스 서버 자동 실행 (crontab)", () => {
-  it("화~토 00:35(한국 시간)에 한 줄로 돌아요", () => {
+  it("화~토 00:35(한국 시간)에 한 줄로 돈다", () => {
     const lines = serverBlock().split("\n");
     expect(lines).toHaveLength(3);
     expect(lines[0]).toContain(LABEL);
@@ -17,12 +17,12 @@ describe("리눅스 서버 자동 실행 (crontab)", () => {
     );
   });
 
-  it("경로의 작은따옴표와 % 는 crontab 에서 안전하게 바꿔요", () => {
+  it("경로의 작은따옴표와 % 는 crontab 에서 안전하게 바꾼다", () => {
     const block = buildCronBlock({ root: "/srv/a'b%c", nodePath: "/usr/bin/node", logsDir: "/srv/logs", times: [{ weekday: 2, hour: 0, minute: 35 }] });
     expect(block).toContain(`cd '/srv/a'\\''b\\%c' &&`);
   });
 
-  it("crontab 의 다른 줄은 그대로 두고 봇 구역만 넣거나 지워요", () => {
+  it("crontab 의 다른 줄은 그대로 두고 봇 구역만 넣거나 지운다", () => {
     const block = serverBlock();
     const existing = 'MAILTO=""\n0 3 * * * /usr/bin/backup\n';
     const installed = mergeCrontab(existing, block);
@@ -35,7 +35,7 @@ describe("리눅스 서버 자동 실행 (crontab)", () => {
 });
 
 describe("자동 실행 예약", () => {
-  it("국내는 월~금 10:05, 미국은 화~토 00:35 에 돌아요", () => {
+  it("국내는 월~금 10:05, 미국은 화~토 00:35 에 돈다", () => {
     expect(scheduleTimes(testStrategy())).toEqual([1, 2, 3, 4, 5].map((weekday) => ({ weekday, hour: 10, minute: 5 })));
     const us = scheduleTimes(testStrategy({ market: "US", budget: 100, maxOrderAmount: 50, universe: ["AAA"] }));
     expect(us.map((t) => t.weekday)).toEqual([2, 3, 4, 5, 6]);
@@ -43,7 +43,7 @@ describe("자동 실행 예약", () => {
     expect(scheduleTimes(testStrategy({ schedule: { hour: 11, minute: 0 } }))[0]).toMatchObject({ hour: 11, minute: 0 });
   });
 
-  it("launchd 설정 파일을 만들어요 (경로의 특수문자는 이스케이프)", () => {
+  it("launchd 설정 파일을 만든다 (경로의 특수문자는 이스케이프)", () => {
     const xml = buildPlist({
       root: "/Users/me/a&b",
       nodePath: "/usr/local/bin/node",
