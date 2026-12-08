@@ -52,7 +52,7 @@
 ## 어떻게 동작하나요
 
 ```mermaid
-flowchart LR
+flowchart TD
   A(["미국 장 열리는 날<br/>한국 시간 00:35"]) --> B{"판단할 날?<br/>7일 주기 · 감시 가격<br/>±15% 움직임"}
   B -->|아니요| Z(["손실 한도만 확인하고 쉼<br/>AI 비용 없음"])
   B -->|예| C["자료 수집<br/>토스 · SEC · Finnhub<br/>Alpha Vantage · FRED<br/>CBOE · FINRA"]
