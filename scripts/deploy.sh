@@ -61,7 +61,7 @@ remote "mkdir -p $APP_DIR"
 # 앞의 / 는 맨 위 폴더만 뜻해요. 없으면 코드 폴더 src/data/ 까지 빠져서 서버에서 봇이 안 켜져요.
 rsync -a --delete \
   --exclude 'node_modules/' --exclude '.env' --exclude '/data/' --exclude '/logs/' --exclude '/reports/' \
-  --exclude '/STOP' --exclude '.deploy.env' --exclude '.DS_Store' \
+  --exclude '/STOP' --exclude '.deploy.env' --exclude '.DS_Store' --exclude '/.git/' \
   -e "$RSYNC_SSH" "$ROOT/" "$SERVER:$APP_DIR/"
 
 echo "4/5 키(.env)·기록(data)"
