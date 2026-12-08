@@ -1,0 +1,57 @@
+{
+  "market": "US",
+  "budget": 70,
+  "universe": ["INTC", "SPCX", "ANT", "HOOD", "RBLX", "BRK.B", "BLK"],
+
+  "investorProfile": "이름값이 있고 나중에 더 커질 회사라면, 폭락했을 때 더 사야 한다고 생각해요. 한 번에 다 사지 않고 차근차근 나눠서 사고 싶어요.",
+  "investorNotes": {
+    "INTC": "지금 가격이 조금 매력적이라고 봐요. 거의 20년 전 가격이라서, 이름값이 있고 나중에 커질 회사라고 보고 사려는 거예요.",
+    "SPCX": "지금은 비싸다고 봐요. 조금 내려오긴 했지만 더 내려갈 수 있다고 생각해요.",
+    "ANT": "지금은 비싸다고 봐요. 내려올 거라고 생각하고, 내려오면 살 준비를 하고 싶어요."
+  },
+  "priceAlerts": [],
+
+  "rebalanceEveryDays": 7,
+  "reviewOnMove": 0.15,
+  "maxWeightPerStock": 0.4,
+  "maxRiskPerStock": 0.15,
+  "volatilityWindow": "1y",
+  "sellOnVolatilityCap": false,
+  "maxBuyStepPerDecision": 0.15,
+  "bearMarketBuyStepFactor": 0.5,
+  "minCashWeight": 0.05,
+  "rebalanceThreshold": 0.05,
+
+  "maxOrderAmount": 35,
+  "minTradeAmount": 1,
+  "maxOrdersPerRun": 6,
+  "stopIfEquityBelow": 0.7,
+  "blockBuyOnWarnings": true,
+  "benchmarks": [
+    "SPY",
+    "QQQ"
+  ],
+
+  "ai": {
+    "model": "claude-fable-5-2",
+    "effort": "high",
+    "maxTokens": 64000,
+    "debate": true,
+    "monthlyBudgetUsd": 90,
+    "research": {
+      "enabled": true,
+      "effort": "medium",
+      "maxSearches": 6,
+      "maxFetches": 4,
+      "market": true
+    }
+  },
+  "news": {
+    "lookbackDays": 14,
+    "maxItemsPerStock": 20
+  },
+  "disclosures": {
+    "lookbackDays": 120,
+    "maxItemsPerStock": 15
+  }
+}

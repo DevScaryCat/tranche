@@ -1,0 +1,34 @@
+{
+  "name": "ai-trading-bot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "뉴스·공시·시세를 AI가 분석해서 토스증권 Open API로 자동 매매하는 개인용 봇",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "bot": "tsx src/cli.ts",
+    "check": "tsx src/cli.ts check",
+    "run:once": "tsx src/cli.ts run",
+    "status": "tsx src/cli.ts status",
+    "schedule:install": "tsx src/cli.ts schedule install",
+    "schedule:remove": "tsx src/cli.ts schedule remove",
+    "telegram": "tsx src/cli.ts telegram",
+    "deploy": "bash scripts/deploy.sh",
+    "server": "bash scripts/server.sh",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "fflate": "^0.8.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
