@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 300" width="820" height="300" role="img" aria-label="판단 한 번 비용 구성">
+<title>판단 한 번 비용 구성</title>
+<style>
+  text{font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic','Segoe UI',sans-serif}
+  .bg{fill:#ffffff;stroke:#d0d7de}
+  .t1{fill:#1f2328}.t2{fill:#59636e}
+  .grid{stroke:#eaeef2}.axis{stroke:#8c959f}
+  .s1{stroke:#257de0}.f1{fill:#257de0}.a1{fill:#257de0;fill-opacity:.12}
+  .s2{stroke:#f47230}.f2{fill:#f47230}
+  .ring{stroke:#ffffff}
+  .good{fill:#0aac23;fill-opacity:.13}.warn{fill:#fbb315;fill-opacity:.2}.bad{fill:#dc3c3d;fill-opacity:.13}
+  .ink{fill:#1f2328}.inkS{stroke:#1f2328}
+  @media (prefers-color-scheme: dark){
+    .bg{fill:#161b22;stroke:#30363d}
+    .t1{fill:#e6edf3}.t2{fill:#9198a1}
+    .grid{stroke:#262c36}.axis{stroke:#6e7681}
+    .s1{stroke:#338ced}.f1{fill:#338ced}.a1{fill:#338ced;fill-opacity:.16}
+    .s2{stroke:#e76624}.f2{fill:#e76624}
+    .ring{stroke:#161b22}
+    .good{fill:#0aac23;fill-opacity:.2}.warn{fill:#fbb315;fill-opacity:.2}.bad{fill:#dc3c3d;fill-opacity:.24}
+    .ink{fill:#e6edf3}.inkS{stroke:#e6edf3}
+  }
+</style>
+<rect class="bg" x="0.5" y="0.5" width="819" height="299" rx="12"/>
+<text x="32" y="46" class="t1" font-size="20" font-weight="700">판단 한 번에 드는 AI 비용</text><text x="32" y="72" class="t2" font-size="14" >Claude API 실측 (2026-12-08, 후보 6개, Fable 5.2) · 판단하지 않는 날은 AI 를 부르지 않아 비용이 없어요</text><text x="32" y="128" class="t1" font-size="34" font-weight="700">$13.9</text><text x="32" y="152" class="t2" font-size="13" >판단 한 번</text><text x="288" y="128" class="t1" font-size="34" font-weight="700">약 20분</text><text x="288" y="152" class="t2" font-size="13" >자료 수집부터 결정까지</text><text x="544" y="128" class="t1" font-size="34" font-weight="700">약 $60</text><text x="544" y="152" class="t2" font-size="13" >한 달 (주 1회 판단)</text><path d="M36,190 H525.9352517985611 V216 H36 a4,4 0 0 1 -4,-4 V194 a4,4 0 0 1 4,-4 Z" class="f1"/><path d="M527.9352517985611,190 H784 a4,4 0 0 1 4,4 V212 a4,4 0 0 1 -4,4 H527.9352517985611 Z" class="f2"/><text x="32" y="240" class="t1" font-size="14" font-weight="600">AI 웹 조사 $9.1 (65%)</text><text x="32" y="260" class="t2" font-size="12" >종목마다 + 시장 전체, 웹 검색 48번</text><text x="788" y="240" class="t1" font-size="14" text-anchor="end" font-weight="600">강세·약세 토론 + 매니저 $4.8 (35%)</text><text x="788" y="260" class="t2" font-size="12" text-anchor="end">API 3번, 두 번째부터는 같은 자료를 캐시로 읽어요</text>
+</svg>

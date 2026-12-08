@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 576" width="900" height="576" role="img" aria-label="npm run check 실행 화면">
+<title>npm run check 실행 화면</title>
+<style>text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'D2Coding','Noto Sans Mono CJK KR',monospace;font-size:14px;white-space:pre}.p{fill:#7ee787}.h{fill:#79c0ff;font-weight:700}.ok{fill:#e6edf3}.ck{fill:#3fb950;font-weight:700}.d{fill:#8b949e}.end{fill:#3fb950;font-weight:700}.ttl{font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic','Segoe UI',sans-serif;font-size:13px;fill:#8b949e}</style>
+<defs><filter id="sh" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000" flood-opacity=".25"/></filter></defs>
+<rect x="12" y="8" width="876" height="552" rx="12" fill="#0d1117" stroke="#30363d" filter="url(#sh)"/>
+<path d="M12,20 a12,12 0 0 1 12,-12 H876 a12,12 0 0 1 12,12 V44 H12 Z" fill="#161b22"/>
+<line x1="12" x2="888" y1="44" y2="44" stroke="#30363d"/>
+<circle cx="36" cy="26" r="6" fill="#ff5f57"/><circle cx="56" cy="26" r="6" fill="#febc2e"/><circle cx="76" cy="26" r="6" fill="#28c840"/>
+<text x="450" y="31" text-anchor="middle" class="ttl">tranche — 서버에서 npm run check</text>
+<text x="32" y="80" class="p">$ npm run check</text>
+<text x="32" y="124" class="h">[1] 설정 파일 (config/strategy.json)</text>
+<text x="32" y="146"><tspan class="ck">  ✔ </tspan><tspan class="ok">시장 US · 예산 $70.00 · 후보 7개 · 7일마다 판단 · AI claude-fable-5-2</tspan></text>
+<text x="32" y="168"><tspan class="ck">  ✔ </tspan><tspan class="ok">판단 방식: 강세·약세 토론 → 매니저 결정 (API 3번) · 월 AI 비용 한도 $90</tspan></text>
+<text x="32" y="190"><tspan class="ck">  ✔ </tspan><tspan class="ok">사고파는 방식: 나눠 사기 (한 번 판단에 종목당 최대 +15%p, 하락장이면 +7.5%p)</tspan></text>
+<text x="32" y="212" class="d">     … [2] 비밀 키 확인은 생략</text>
+<text x="32" y="234" class="h">[3] 토스증권 Open API</text>
+<text x="32" y="256"><tspan class="ck">  ✔ </tspan><tspan class="ok">연결 성공 · 계좌 ********</tspan></text>
+<text x="32" y="278" class="d">     INTC 인텔 · 현재가 $55.23</text>
+<text x="32" y="300" class="d">     BRK.B 버크셔 해서웨이 B · 현재가 $576.07</text>
+<text x="32" y="322" class="d">     BLK 블랙록 · 현재가 $1,125.26</text>
+<text x="32" y="344" class="d">     장 시간: 주문 가능 시간이에요</text>
+<text x="32" y="366" class="d">     … [4] Finnhub · [5] SEC 공시·재무제표는 생략</text>
+<text x="32" y="388" class="h">[6] 거시 지표·수급 자료 (FRED · CBOE · FINRA · Alpha Vantage)</text>
+<text x="32" y="410"><tspan class="ck">  ✔ </tspan><tspan class="ok">FRED 거시 지표 17개 · 시장 긴장도 32.5/100</tspan></text>
+<text x="32" y="432"><tspan class="ck">  ✔ </tspan><tspan class="ok">CBOE 변동성 지수: VIX 23.26 · 3개월 VIX 23.8 · 풋/콜 0.92</tspan></text>
+<text x="32" y="454"><tspan class="ck">  ✔ </tspan><tspan class="ok">시장 국면: 조정장 (SPY 가 200일선보다 1.4% 아래, 52주 고점 대비 -7.0%)</tspan></text>
+<text x="32" y="476" class="h">[7] Claude API (모델 정보만 조회해서 비용이 들지 않아요)</text>
+<text x="32" y="498"><tspan class="ck">  ✔ </tspan><tspan class="ok">claude-fable-5-2 사용 가능</tspan></text>
+<text x="32" y="542" class="end">점검 끝: 문제 없어요.</text>
+</svg>

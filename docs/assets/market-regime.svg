@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 494" width="820" height="494" role="img" aria-label="시장 국면 지도">
+<title>시장 국면 지도</title>
+<style>
+  text{font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic','Segoe UI',sans-serif}
+  .bg{fill:#ffffff;stroke:#d0d7de}
+  .t1{fill:#1f2328}.t2{fill:#59636e}
+  .grid{stroke:#eaeef2}.axis{stroke:#8c959f}
+  .s1{stroke:#257de0}.f1{fill:#257de0}.a1{fill:#257de0;fill-opacity:.12}
+  .s2{stroke:#f47230}.f2{fill:#f47230}
+  .ring{stroke:#ffffff}
+  .good{fill:#0aac23;fill-opacity:.13}.warn{fill:#fbb315;fill-opacity:.2}.bad{fill:#dc3c3d;fill-opacity:.13}
+  .ink{fill:#1f2328}.inkS{stroke:#1f2328}
+  @media (prefers-color-scheme: dark){
+    .bg{fill:#161b22;stroke:#30363d}
+    .t1{fill:#e6edf3}.t2{fill:#9198a1}
+    .grid{stroke:#262c36}.axis{stroke:#6e7681}
+    .s1{stroke:#338ced}.f1{fill:#338ced}.a1{fill:#338ced;fill-opacity:.16}
+    .s2{stroke:#e76624}.f2{fill:#e76624}
+    .ring{stroke:#161b22}
+    .good{fill:#0aac23;fill-opacity:.2}.warn{fill:#fbb315;fill-opacity:.2}.bad{fill:#dc3c3d;fill-opacity:.24}
+    .ink{fill:#e6edf3}.inkS{stroke:#e6edf3}
+  }
+</style>
+<rect class="bg" x="0.5" y="0.5" width="819" height="493" rx="12"/>
+<text x="32" y="46" class="t1" font-size="20" font-weight="700">시장 국면: SPY 위치와 공포 지표로 매겨요</text><text x="32" y="72" class="t2" font-size="14" >AI 에게 국면을 알려 주고, 하락장이면 코드가 나눠 사기 폭을 절반으로 줄여요 (FINSABER 연구 반영)</text><g><rect x="493.2" y="234.85714285714286" width="276.8" height="153.14285714285714" class="good"/><rect x="271.76" y="234.85714285714286" width="221.44" height="153.14285714285714" class="warn"/><rect x="493.2" y="120" width="276.8" height="114.85714285714286" class="warn"/><rect x="78" y="120" width="193.76" height="268" class="bad"/><rect x="271.76" y="120" width="221.44" height="114.85714285714286" class="bad"/></g><line x1="493.2" x2="493.2" y1="120" y2="388" class="ring" stroke-width="2"/><line x1="271.76" x2="271.76" y1="120" y2="388" class="ring" stroke-width="2"/><line x1="271.76" x2="770" y1="234.85714285714286" y2="234.85714285714286" class="ring" stroke-width="2"/><text x="78" y="410" class="t2" font-size="12" text-anchor="middle">-15%</text><text x="216.4" y="410" class="t2" font-size="12" text-anchor="middle">-10%</text><text x="271.76" y="410" class="t2" font-size="12" text-anchor="middle">-8%</text><text x="354.8" y="410" class="t2" font-size="12" text-anchor="middle">-5%</text><text x="493.2" y="410" class="t2" font-size="12" text-anchor="middle">0%</text><text x="631.6" y="410" class="t2" font-size="12" text-anchor="middle">+5%</text><text x="770" y="410" class="t2" font-size="12" text-anchor="middle">+10%</text><text x="424" y="434" class="t2" font-size="12" text-anchor="middle">SPY 가 200일 이동평균선보다 얼마나 위·아래인가요</text><text x="66" y="392" class="t2" font-size="12" text-anchor="end">10</text><text x="66" y="315.42857142857144" class="t2" font-size="12" text-anchor="end">20</text><text x="66" y="238.85714285714286" class="t2" font-size="12" text-anchor="end">30</text><text x="66" y="162.2857142857143" class="t2" font-size="12" text-anchor="end">40</text><text x="66" y="108" class="t2" font-size="12" text-anchor="end">VIX</text><text x="631.6" y="303.7714285714286" class="t1" font-size="20" text-anchor="middle" font-weight="700">상승장</text><text x="631.6" y="325.7714285714286" class="t2" font-size="12" text-anchor="middle">현금을 지나치게 들고 있지 않게</text><text x="382.48" y="342.0571428571429" class="t1" font-size="18" text-anchor="middle" font-weight="700">조정장</text><text x="631.6" y="173.6" class="t1" font-size="16" text-anchor="middle" font-weight="700">조정장</text><text x="174.88" y="250.17142857142858" class="t1" font-size="20" text-anchor="middle" font-weight="700">하락장</text><text x="174.88" y="272.1714285714286" class="t2" font-size="12" text-anchor="middle">나눠 사기 폭 절반</text><text x="174.88" y="288.1714285714286" class="t2" font-size="12" text-anchor="middle">(+15%p → +7.5%p)</text><text x="382.48" y="173.6" class="t1" font-size="16" text-anchor="middle" font-weight="700">하락장</text><circle cx="454.44800000000004" cy="286.46628571428573" r="7" class="f1 ring" stroke-width="2.5"/><line x1="445.44800000000004" y1="280.46628571428573" x2="414.44800000000004" y2="260.46628571428573" class="axis" stroke-width="1"/><text x="410.44800000000004" y="246.46628571428573" class="t1" font-size="13" text-anchor="end" font-weight="600">2026-12-09 점검</text><text x="410.44800000000004" y="262.46628571428573" class="t2" font-size="12" text-anchor="end">SPY −1.4% · VIX 23.3</text><text x="32" y="460" class="t2" font-size="12" >그림에 없는 조건도 있어요: 시장 긴장도(FRED 17개 지표) 60 이상은 VIX 30 이상과 똑같이 공포 신호로 봐요.</text><text x="32" y="478" class="t2" font-size="12" >200일선 아래에서 52주 고점 대비 −20% 이상 빠졌으면 VIX 와 상관없이 하락장이에요.</text>
+</svg>
