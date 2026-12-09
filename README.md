@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner.svg" alt="Tranche — 떨어질 때 나눠 사는 AI 미국 주식 장기투자 봇" width="100%">
+  <img src="docs/assets/banner.svg" alt="Tranche — AI 투자팀이 운용하는 미국 주식 투자 봇" width="100%">
 </p>
 
 <p align="center">
@@ -21,9 +21,9 @@
 
 ---
 
-**Tranche** 는 미국 주식을 **오래 들고 갈 생각으로** 사는 자동매매 봇입니다. 좋은 회사가 크게 떨어졌을 때 한 번에 몰아 사지 않고, 자료를 다시 확인하면서 **여러 번에 나눠** 담게 됩니다.
+**Tranche** 는 Claude 로 꾸린 **AI 투자팀이 운용하는** 미국 주식 투자 봇입니다. 리서처가 웹과 SEC 공시를 조사하고, 강세 연구원과 약세 연구원이 서로 반박한 뒤, 포트폴리오 매니저가 종목별 비중을 정하게 됩니다. 코드는 그 비중이 위험 한도를 넘지 않게 보정한 다음, [토스증권](https://tossinvest.com) Open API 로 주문을 내게 됩니다.
 
-판단은 Claude 로 꾸린 작은 투자팀이 맡게 됩니다. 리서처가 웹에서 최신 소식을 조사하고, 강세 연구원과 약세 연구원이 서로 반박한 뒤, 포트폴리오 매니저가 비중을 정합니다. 코드는 그 비중이 위험 한도를 넘지 않게 보정한 다음, [토스증권](https://tossinvest.com) Open API 로 주문을 내게 됩니다.
+운용 방식은 장기 투자입니다. 좋은 회사가 크게 떨어졌을 때 한 번에 몰아 사지 않고, 자료를 다시 확인하면서 **여러 번에 나눠** 담게 됩니다.
 
 <p align="center">
   <img src="docs/assets/check-terminal.svg" alt="npm run check 실행 화면" width="88%">

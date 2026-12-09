@@ -2,7 +2,7 @@
   "name": "ai-trading-bot",
   "version": "0.1.0",
   "private": true,
-  "description": "뉴스·공시·시세를 AI가 분석해서 토스증권 Open API로 자동 매매하는 개인용 봇",
+  "description": "AI 투자팀이 운용하는 미국 주식 투자 봇 (Claude + 토스증권 Open API)",
   "type": "module",
   "engines": {
     "node": ">=22"
