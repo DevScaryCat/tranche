@@ -9,7 +9,7 @@ const UNSETTLED_BARS = 5;
 /** 저장해 둔 값과 새로 받은 값이 이 비율보다 다르면 액면분할 등으로 과거 가격이 바뀐 것으로 본다 */
 const ADJUSTED_TOLERANCE = 0.002;
 
-interface CachedBars {
+export interface CachedBars {
   symbol: string;
   savedAt: string;
   /** 최신이 먼저. t = 일봉 시각, c = 종가 */
@@ -25,6 +25,17 @@ export interface LongCandles {
 
 const dayOf = (timestamp: string) => timestamp.slice(0, 10);
 
+/** 종목의 장기 일봉을 저장하는 파일 */
+export function candleCachePath(cacheDir: string, symbol: string): string {
+  return join(cacheDir, `candles-${symbol.replace(/[^A-Za-z0-9.-]/g, "_")}.json`);
+}
+
+/** 저장해 둔 장기 일봉을 그대로 읽는다 (최신이 먼저). 없거나 읽지 못하면 null */
+export async function readCachedBars(cacheDir: string, symbol: string): Promise<CachedBars | null> {
+  const cached = await readJson<CachedBars | null>(candleCachePath(cacheDir, symbol), null).catch(() => null);
+  return cached && cached.symbol === symbol && Array.isArray(cached.bars) && cached.bars.length > 0 ? cached : null;
+}
+
 /**
  * 장기 일봉(최대 약 30년)을 돌려준다.
  * 처음엔 전체를 받아 디스크에 저장하고, 다음부터는 방금 받은 최근 일봉(recent)에 저장분의 옛 일봉을 이어 붙인다.
@@ -37,7 +48,7 @@ export async function loadLongCandles(
   cacheDir: string,
   now: Date,
 ): Promise<LongCandles> {
-  const path = join(cacheDir, `candles-${symbol.replace(/[^A-Za-z0-9.-]/g, "_")}.json`);
+  const path = candleCachePath(cacheDir, symbol);
   const cached = await readJson<CachedBars | null>(path, null).catch(() => null);
 
   if (cached && cached.symbol === symbol && cached.bars.length > 0 && recent.length > 0) {

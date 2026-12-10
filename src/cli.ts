@@ -4,6 +4,7 @@ import { setDefaultAutoSelectFamilyAttemptTimeout } from "node:net";
 import { mkdir, open, readFile, rm } from "node:fs/promises";
 import { dirname, relative } from "node:path";
 import { AnalystError, ClaudeAnalyst, type Analyst } from "./ai/analyst";
+import { parseBacktestArgs, runBacktestCommand } from "./backtest";
 import { ClaudeResearcher, type Researcher } from "./ai/research";
 import { PATHS, isLiveTrading, loadEnv, loadStrategy, writeEnvValue, type Env, type Strategy } from "./config";
 import { AlphaVantageClient } from "./data/alphavantage";
@@ -43,6 +44,11 @@ const HELP = `사용법: npm run bot -- <명령> [옵션]
   resume [--confirm-not-placed] 멈춘 봇을 다시 켜요
   schedule install | remove     이 컴퓨터(Mac·리눅스 서버)에서 장 열리는 날마다 자동 실행되게 예약하거나 지워요
   telegram                      텔레그램 알림을 연결하고 시험 알림을 보내요 (npm run telegram)
+  backtest [종목...] [옵션]      봇의 코드 규칙을 과거 폭락 구간에 돌려 봐요 (npm run backtest, 주문·AI 없음)
+                                  --from YYYY-MM-DD --to YYYY-MM-DD  기본 구간 대신 이 기간만
+                                  --weight 0.4     AI 대신 쓸 목표 비중 (기본: 종목당 최대 비중)
+                                  --dca-weeks 8    비교용 '매주 같은 금액'을 몇 주에 나눠 살지
+                                  --refresh        저장해 둔 일봉 대신 토스증권에서 다시 받기
 `;
 
 const RUN_FLAGS = new Set(["--dry-run", "--force", "--anytime"]);
@@ -66,10 +72,28 @@ async function main(argv: string[]): Promise<number> {
       return schedule(rest[0]);
     case "telegram":
       return telegram();
+    case "backtest":
+      return backtest(rest);
     default:
       console.log(HELP);
       return cmd && cmd !== "help" ? 1 : 0;
   }
+}
+
+// ── 백테스트 ─────────────────────────────────────
+
+async function backtest(args: string[]): Promise<number> {
+  const strategy = loadStrategy(PATHS.strategy);
+  const now = new Date();
+  const opts = parseBacktestArgs(args, isoDate(now));
+  let broker: TossClient | null = null;
+  const run = await runBacktestCommand(strategy, opts, {
+    paths: PATHS,
+    broker: () => (broker ??= makeBroker(loadEnv(PATHS.env))),
+    now,
+    print: (line) => console.log(line),
+  });
+  return run.results.length > 0 ? 0 : 1;
 }
 
 // ── 구성 요소 만들기 ─────────────────────────────────────

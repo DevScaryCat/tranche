@@ -1,5 +1,5 @@
 import type { Decision } from "../ai/analyst";
-import { roundTo } from "../util";
+import { roundTo, type Market } from "../util";
 
 export interface Targets {
   /** 종목별 목표 비중 (운용 금액 대비, 0~1) */
@@ -22,6 +22,20 @@ export interface DecisionLimits {
   sellOnVolatilityCap?: boolean;
   /** 나눠 사기: 한 번 판단에서 한 종목 비중을 올릴 수 있는 최대 폭. 없거나 1 이상이면 제한 없음 */
   maxBuyStep?: number;
+}
+
+/**
+ * 나눠 사기 폭을 이번 판단에 쓸 값으로 정한다. 1 이상이면 나눠 사기를 끈 것이라 undefined 다.
+ * 계좌가 작아서 그 폭이 최소 주문 금액에도 못 미치면 아무것도 못 사게 되니까, 최소 주문 금액만큼은 올릴 수 있게 한다.
+ */
+export function buyStepWithOrderFloor(
+  buyStep: number,
+  sleeveEquity: number,
+  opts: { market: Market; minTradeAmount: number; rebalanceThreshold: number },
+): number | undefined {
+  if (buyStep >= 1) return undefined;
+  const orderFloor = Math.max(opts.minTradeAmount, opts.market === "US" ? 1 : 0, opts.rebalanceThreshold * sleeveEquity);
+  return Math.min(1, Math.max(buyStep, sleeveEquity > 0 ? (orderFloor * 1.1) / sleeveEquity : 1));
 }
 
 /**

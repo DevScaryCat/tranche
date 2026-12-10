@@ -12,7 +12,7 @@ import type { NewsItem, NewsProvider } from "./data/news";
 import type { CboeClient, FinraClient, VolatilityStructure } from "./data/positioning";
 import type { SecClient } from "./data/sec";
 import { executePlan } from "./engine/executor";
-import { normalizeDecision } from "./engine/guardrails";
+import { buyStepWithOrderFloor, normalizeDecision } from "./engine/guardrails";
 import { checkTradingWindow } from "./engine/market-hours";
 import { computeQuantSignals } from "./engine/quant";
 import { planOrders } from "./engine/rebalance";
@@ -357,9 +357,11 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
 
   // 나눠 사기: 한 번에 올릴 수 있는 비중 폭. 계좌가 작아서 그 폭이 최소 주문 금액에도 못 미치면
   // 아무것도 못 사게 되니까, 최소 주문 금액만큼은 올릴 수 있게 한다.
-  const orderFloor = Math.max(strategy.minTradeAmount, market === "US" ? 1 : 0, strategy.rebalanceThreshold * sleeveEquity);
-  const maxBuyStep =
-    buyStep >= 1 ? undefined : Math.min(1, Math.max(buyStep, sleeveEquity > 0 ? (orderFloor * 1.1) / sleeveEquity : 1));
+  const maxBuyStep = buyStepWithOrderFloor(buyStep, sleeveEquity, {
+    market,
+    minTradeAmount: strategy.minTradeAmount,
+    rebalanceThreshold: strategy.rebalanceThreshold,
+  });
   let usdKrw: number | null = null;
   try {
     usdKrw = await broker.getUsdKrwRate();

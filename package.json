@@ -15,6 +15,7 @@
     "schedule:install": "tsx src/cli.ts schedule install",
     "schedule:remove": "tsx src/cli.ts schedule remove",
     "telegram": "tsx src/cli.ts telegram",
+    "backtest": "tsx src/cli.ts backtest",
     "deploy": "bash scripts/deploy.sh",
     "server": "bash scripts/server.sh",
     "typecheck": "tsc --noEmit",

@@ -230,9 +230,69 @@ npm run server -- npm run schedule:install
 | 주문은 그만, 판단만 보기 | `.env` 에서 `LIVE_TRADING=false` |
 | 자동 실행 예약 지우기 | `npm run schedule:remove` |
 | 텔레그램 알림 연결·시험 알림 | `npm run telegram` |
+| 코드 규칙을 과거 폭락 구간에 돌려 보기 (주문·AI 없음) | `npm run backtest` ([백테스트](#백테스트)) |
 | 서버에 올리기·바뀐 코드 반영 | `npm run deploy` |
 | 서버에서 명령 실행 | `npm run server -- npm run status` (명령은 바꿔서) |
 | 실행 기록 | `logs/bot.log`, `logs/bot.err.log` (서버면 `npm run server -- tail -n 50 logs/bot.log`) |
+
+---
+
+## 백테스트
+
+`npm run backtest` 는 봇의 코드 규칙을 과거 가격 위에서 그대로 돌려 보게 됩니다. 주문을 내지 않고 AI 도 부르지 않아서 비용이 없습니다.
+
+```bash
+npm run backtest
+```
+
+```bash
+npm run backtest -- AAPL MSFT --from 2008-01-01 --to 2010-12-31
+```
+
+| 옵션 | 하는 일 |
+|---|---|
+| 종목 (여러 개) | 이 종목만 돌립니다. 안 적으면 `benchmarks` 와 `universe` 의 종목을 돌리게 됩니다 |
+| `--from`, `--to` | 기본 구간 5개 대신 이 기간만 돌립니다. `--to` 를 빼면 오늘까지입니다 |
+| `--weight 0.4` | AI 대신 쓸 목표 비중입니다. 기본은 `maxWeightPerStock` 입니다 |
+| `--dca-weeks 8` | 비교용 '매주 같은 금액'을 몇 주에 나눠 살지 정합니다 |
+| `--refresh` | 저장해 둔 일봉 대신 토스증권에서 다시 받습니다 |
+
+기본 구간은 닷컴 버블 붕괴(2000.3~2003.3), 금융위기(2007.10~2010.10), 코로나 폭락(2020.2~2021.2), 2022년 하락장(2022.1~2024.1), 그리고 비교용 상승장(2023.1~2024.12)입니다. 폭락 구간은 S&P 500 이 고점을 찍은 날에 시작합니다. 바닥이 어디인지 모르고 꼭대기에서 사기 시작하는, 나눠 사기가 가장 필요한 상황입니다.
+
+**돌리는 규칙.** 실제 매매에서 부르는 함수를 그대로 부르게 됩니다.
+
+- 판단 주기(`rebalanceEveryDays`)와 큰 변동 때 앞당긴 판단(`reviewOnMove`)
+- 시장 국면: 기준 지수(`benchmarks` 의 첫 종목) 추세와 VIX 로 매기고, 하락장이면 나눠 사기 폭에 `bearMarketBuyStepFactor` 를 곱합니다
+- 변동성 상한, 나눠 사기, 최소 현금, 리밸런싱 문턱, 주문 한도, 손실 한도
+
+**비교 대상.**
+
+| 이름 | 하는 일 |
+|---|---|
+| 봇 규칙 | 위 규칙 그대로 |
+| 나눠 사기만 끔 | 같은 규칙에서 나눠 사기만 뺀 것입니다. 나눠 사기 자체의 효과를 따로 보려고 넣었습니다 |
+| 첫날 한 번에 | 첫날 목표 비중만큼 사서 끝까지 들고 있기 |
+| 매주 같은 금액 | 목표 금액을 8주로 나눠 7일마다 같은 금액씩 사서 들고 있기 |
+
+**표 읽는 법.**
+
+| 칸 | 뜻 |
+|---|---|
+| 끝 자산 | 기간 끝 자산(현금 + 주식) ÷ 예산 − 1 |
+| 원금 대비 최저 | 기간 중 자산이 가장 낮았을 때, 예산 대비 |
+| 평균 단가 | 산 금액 합 ÷ 산 주식 수, 시작가 대비 |
+| 원금 회복 | 가장 낮았던 날 뒤로 자산이 예산을 처음 되찾은 날 |
+| 매수·매도 | 주문 횟수 |
+
+**한계.**
+
+- AI 대신 "판단할 때마다 같은 목표 비중"을 씁니다. 실제 AI 는 자료를 보고 비중을 바꾸게 됩니다.
+- 실제 봇이 국면을 매길 때 함께 보는 시장 긴장도(FRED)는 빠졌습니다.
+- 그날 종가에 체결된다고 보고 수수료·환율·세금은 넣지 않았습니다.
+- 한 번에 한 종목씩 돌립니다. 여러 종목을 함께 들 때 현금을 나눠 쓰는 일은 보지 않습니다.
+- 손실 한도에 걸리면 그 뒤로는 들고만 있습니다. 실제로는 사람이 상황을 확인하고 다시 켜게 됩니다.
+
+결과는 화면에 표로 나오고 `reports/backtest-*.md` 에도 남게 됩니다. 과거 일봉은 `data/cache/` 에 저장돼서, 두 번째부터는 토스증권에 다시 묻지 않습니다.
 
 ---
 
@@ -363,7 +423,8 @@ npm run server -- npm run schedule:install
 ```
 config/strategy.json   운용 설정
 .env                   비밀 키·실전 스위치 (직접 만들기)
-src/cli.ts             명령 (check / run / status / resume / schedule / telegram)
+src/cli.ts             명령 (check / run / status / resume / schedule / telegram / backtest)
+src/backtest.ts        백테스트 명령: 과거 일봉 모으기·표와 결과 파일 만들기 (계산은 src/engine/backtest.ts)
 src/run.ts             한 번 실행의 전체 흐름
 src/ai/analyst.ts      Claude 투자팀(강세·약세 연구원, 매니저) 지시문·응답 형식·비용 계산
 src/ai/research.ts     판단 전 웹 조사 (Claude 웹 검색·웹 페이지 읽기 도구)
@@ -373,6 +434,7 @@ src/data/              시세 지표·장기 가격 흐름(long-history.ts)·해
 src/telegram.ts        텔레그램 알림 보내기·대화방 연결
 src/engine/            AI 결정 보정과 나눠 사기(guardrails.ts)·퀀트 지표와 변동성 상한(quant.ts)·재무 체력과 밸류에이션(fundamentals.ts)
                        ·시나리오 기대값(scenarios.ts)·지난 판단 복기(track-record.ts)·시장 국면(regime.ts)·판단 앞당김 조건(triggers.ts)·주문 계획·주문 실행·장 시간
+                       ·백테스트 계산(backtest.ts)
 src/toss/              토스증권 Open API 클라이언트
 scripts/               서버로 올리기(deploy.sh)·서버에 명령 보내기(server.sh)·서버 준비(server-setup.sh)
 .deploy.env            서버 주소·키 위치 (npm run deploy 가 생성)
@@ -380,6 +442,7 @@ data/                  장부·상태·토큰 (삭제 금지)
 reports/               실행마다 남는 리포트
 logs/                  자동 실행 기록
 test/                  가짜 증권사·가짜 AI 로 하는 테스트 (네트워크 안 씀)
+.github/workflows/     GitHub 에 올릴 때마다 타입 검사·테스트를 자동으로 돌리는 CI
 ```
 
 개발용 명령:
