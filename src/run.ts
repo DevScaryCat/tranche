@@ -441,6 +441,7 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
         maxWeightBySymbol: Object.fromEntries([...caps].map(([symbol, c]) => [symbol, c.max])),
         maxBuyStep,
         sellOnVolatilityCap: strategy.sellOnVolatilityCap,
+        holdWinners: strategy.holdWinners,
       },
       dossiers,
       previous: mode.lastDecision ?? null,
@@ -477,7 +478,9 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
 
   addAiSpend(state, now, analysis.estimatedCostUsd);
 
-  // 13. 안전장치(종목당·변동성 상한, 나눠 사기, 최소 현금)로 보정 → 주문 계획 → 주문
+  // 13. 안전장치(종목당·변동성 상한, 나눠 사기, 오른 종목 덜 팔기, 최소 현금)로 보정 → 주문 계획 → 주문
+  // 오른 종목 덜 팔기는 지난번 AI 가 원한 비중(ai_weight, 없으면 target_weight)과 비교한다.
+  const previousTargets = new Map((mode.lastDecision?.positions ?? []).map((p) => [p.symbol, p.ai_weight ?? p.target_weight]));
   const targets = normalizeDecision(
     analysis.decision,
     strategy.universe,
@@ -488,6 +491,7 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
       caps,
       sellOnVolatilityCap: strategy.sellOnVolatilityCap,
       maxBuyStep,
+      ...(strategy.holdWinners && previousTargets.size > 0 ? { holdWinners: { previousTargets } } : {}),
     },
   );
   const plan = planOrders({

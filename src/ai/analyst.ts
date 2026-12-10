@@ -99,6 +99,8 @@ export interface AnalystInput {
     maxBuyStep?: number;
     /** false 면 변동성 상한은 더 사는 것만 막고, 이미 가진 주식을 억지로 팔지는 않는다 */
     sellOnVolatilityCap?: boolean;
+    /** true 면 지난번보다 목표 비중을 낮추지 않은 종목은 올라서 목표를 넘어도 팔지 않는다 */
+    holdWinners?: boolean;
   };
   dossiers: Dossier[];
   previous: PreviousDecision | null;
@@ -265,6 +267,7 @@ export const SYSTEM_PROMPT = `당신은 한 개인 투자자의 소액 주식 �
 - volatility 는 변동성 상한에 쓴 연 변동성이고, volatility_window 는 그 계산 기간(60d = 최근 60거래일, 1y = 최근 1년), volatility_days 는 실제로 쓴 거래일 수예요. 상장한 지 얼마 안 된 종목은 지표가 비어 있거나 짧은 기간으로 계산돼서 믿을 만하지 않아요.
 - 퀀트 지표는 가격만 본 신호라 사업 가치와 다를 수 있어요. 그것만으로 결정하지 말고 재무·밸류에이션·뉴스와 함께 보세요.
 - constraints.max_weight_by_stock 은 변동성이 큰 종목일수록 낮게 잡은 종목별 최대 비중이에요. 넘기면 코드가 줄이고, 줄인 만큼은 현금으로 남아요. constraints.sell_on_volatility_cap 이 false 면 이 상한은 새로 사는 것만 막아요. 이미 상한보다 많이 들고 있는 종목은 더 살 수 없을 뿐, 변동성 때문에 팔리지는 않아요.
+- constraints.hold_winners 가 true 면, 지난번에 원한 비중(previous_decision 의 ai_weight, 없으면 target_weight)보다 목표를 낮추지 않은 종목은 주가가 올라 목표를 넘어도 코드가 팔지 않고 그대로 둬요 (종목당 최대 비중까지). 오른 종목을 줄이고 싶으면 지난번보다 낮은 비중을 적으세요.
 
 장기 가격 맥락 (long_term: 수정주가 일봉 최대 약 30년으로 코드가 계산한 값)
 - since 와 years 는 자료가 시작된 날과 기간이에요. 상장한 지 1년이 안 된 종목은 long_term 이 없어요.
@@ -596,6 +599,7 @@ export function buildDataMessage(input: AnalystInput): string {
     min_cash_weight: c.minCashWeight,
     max_buy_step: c.maxBuyStep !== undefined && c.maxBuyStep < 1 ? c.maxBuyStep : undefined,
     sell_on_volatility_cap: c.sellOnVolatilityCap,
+    hold_winners: c.holdWinners ? true : undefined,
     rebalance_every_days: c.rebalanceEveryDays,
     min_trade_amount: c.minTradeAmount,
     whole_shares_only: input.market === "KR",

@@ -180,4 +180,21 @@ describe("미국 주식", () => {
     expect(aapl.us?.filings).toHaveLength(3);
     expect(aapl.dataIssues).toEqual(["SEC 재무제표 실패: SEC 요청 실패 (HTTP 500)"]);
   });
+
+  it("오른 종목 덜 팔기: AI 가 비중을 낮추지 않으면 올라서 목표를 넘은 만큼 팔지 않는다", async () => {
+    for (const holdWinners of [true, false]) {
+      const t = await setup({ withUsData: false });
+      const strategy = testStrategy({ market: "US", budget: 100, universe: ["AAPL"], maxOrderAmount: 50, minTradeAmount: 1, holdWinners });
+      t.analyst.next = decision([["AAPL", 0.3]]);
+      expect((await runCycle(strategy, t.deps, { live: true })).status).toBe("DONE");
+      expect(t.broker.orders.map((o) => o.side)).toEqual(["BUY"]);
+
+      // 250 → 330 으로 올라 비중이 30% 에서 36% 쯤이 됐고, AI 는 이번에도 30% 를 원한다
+      t.broker.setPrice("AAPL", 330);
+      expect((await runCycle(strategy, t.deps, { live: true, force: true })).status).toBe("DONE");
+      expect(t.analyst.inputs[1]!.constraints.holdWinners).toBe(holdWinners);
+      const sells = t.broker.orders.filter((o) => o.side === "SELL");
+      expect(sells).toHaveLength(holdWinners ? 0 : 1);
+    }
+  });
 });

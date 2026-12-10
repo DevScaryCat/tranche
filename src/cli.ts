@@ -293,7 +293,7 @@ async function check(): Promise<number> {
     `안전장치: 종목당 최대 ${Math.round(strategy.maxWeightPerStock * 100)}%${strategy.maxRiskPerStock > 0 ? ` (변동성 클수록 낮춤: 비중×변동성 ≤ ${strategy.maxRiskPerStock})` : ""} · 크게 움직이면 앞당겨 판단 ${strategy.reviewOnMove > 0 ? `±${Math.round(strategy.reviewOnMove * 100)}%` : "꺼짐"}`,
   );
   ok(
-    `사고파는 방식: ${strategy.maxBuyStepPerDecision < 1 ? `나눠 사기 (한 번 판단에 종목당 최대 +${Math.round(strategy.maxBuyStepPerDecision * 100)}%p${strategy.bearMarketBuyStepFactor < 1 ? `, 하락장이면 +${Math.round(strategy.maxBuyStepPerDecision * strategy.bearMarketBuyStepFactor * 1000) / 10}%p` : ""})` : "한 번에 목표 비중까지"} · 변동성 상한을 넘으면 ${strategy.sellOnVolatilityCap ? "넘는 만큼 팔아요" : "더 사지만 않아요 (팔지는 않음)"} · 변동성 기준 ${strategy.volatilityWindow === "1y" ? "최근 1년" : "최근 60거래일"}`,
+    `사고파는 방식: ${strategy.maxBuyStepPerDecision < 1 ? `나눠 사기 (한 번 판단에 종목당 최대 +${Math.round(strategy.maxBuyStepPerDecision * 100)}%p${strategy.bearMarketBuyStepFactor < 1 ? `, 하락장이면 +${Math.round(strategy.maxBuyStepPerDecision * strategy.bearMarketBuyStepFactor * 1000) / 10}%p` : ""})` : "한 번에 목표 비중까지"} · 변동성 상한을 넘으면 ${strategy.sellOnVolatilityCap ? "넘는 만큼 팔아요" : "더 사지만 않아요 (팔지는 않음)"}${strategy.holdWinners ? " · 오른 종목은 AI 가 비중을 낮추지 않으면 팔지 않아요" : ""} · 변동성 기준 ${strategy.volatilityWindow === "1y" ? "최근 1년" : "최근 60거래일"}`,
   );
   if (strategy.market === "US") {
     const r = strategy.ai.research;

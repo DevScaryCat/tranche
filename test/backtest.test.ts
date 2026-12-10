@@ -23,6 +23,7 @@ const RULES: BacktestRules = {
   maxOrderAmount: 35,
   maxOrdersPerRun: 6,
   stopIfEquityBelow: 0.7,
+  holdWinners: true,
 };
 
 /** 2019-01-01 부터 주말을 뺀 거래일. 가격은 i 번째 거래일의 값을 돌려주는 함수로 정한다. */
@@ -103,6 +104,16 @@ describe("백테스트", () => {
     const r = run(rising);
     expect(outcome(r, "lump").finalReturn).toBeGreaterThan(outcome(r, "bot").finalReturn);
     expect(outcome(r, "bot").avgCost!).toBeGreaterThan(100);
+  });
+
+  it("오른 종목 덜 팔기를 켜면 목표보다 올라도 팔지 않고, 끄면 목표에 맞춰 판다", () => {
+    const rising = series(WARMUP + 250, (i) => (i < WARMUP ? 100 : 100 * 1.004 ** (i - WARMUP)));
+    const on = outcome(run(rising, { targetWeight: 0.2 }), "bot");
+    const off = outcome(run(rising, { targetWeight: 0.2 }, { ...RULES, holdWinners: false }), "bot");
+    expect(on.sellCount).toBe(0);
+    expect(off.sellCount).toBeGreaterThan(0);
+    expect(on.endWeight).toBeGreaterThan(0.25);
+    expect(on.finalReturn).toBeGreaterThan(off.finalReturn);
   });
 
   it("예산의 70% 아래로 내려가면 멈추고, 그 뒤로는 사고팔지 않는다", () => {

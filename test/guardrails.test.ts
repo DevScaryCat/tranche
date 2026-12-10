@@ -100,3 +100,45 @@ describe("normalizeDecision", () => {
     expect(t.cashWeight).toBeCloseTo(0.05, 6);
   });
 });
+
+describe("오른 종목 덜 팔기 (holdWinners)", () => {
+  const hold = (prev: [string, number][]) => ({ ...limits, holdWinners: { previousTargets: new Map(prev) } });
+
+  it("AI 가 목표를 낮추지 않았으면 올라서 넘은 비중은 그대로 둔다", () => {
+    const t = normalizeDecision(decision([["AAA", 0.2]]), ["AAA"], new Map([["AAA", 0.28]]), hold([["AAA", 0.2]]));
+    expect(t.weights.get("AAA")).toBe(0.28);
+    expect(t.notes.join(" ")).toContain("AI 가 비중을 낮추지 않아 0.28 그대로 둬요");
+  });
+
+  it("AI 가 목표를 높였을 때도 지금 비중이 더 크면 그대로 둔다", () => {
+    const t = normalizeDecision(decision([["AAA", 0.25]]), ["AAA"], new Map([["AAA", 0.3]]), hold([["AAA", 0.2]]));
+    expect(t.weights.get("AAA")).toBe(0.3);
+  });
+
+  it("AI 가 목표를 낮추면 낮춘 비중까지 판다", () => {
+    const t = normalizeDecision(decision([["AAA", 0.15]]), ["AAA"], new Map([["AAA", 0.28]]), hold([["AAA", 0.2]]));
+    expect(t.weights.get("AAA")).toBe(0.15);
+  });
+
+  it("종목당 최대 비중은 그래도 지킨다", () => {
+    const t = normalizeDecision(decision([["AAA", 0.3]]), ["AAA"], new Map([["AAA", 0.5]]), hold([["AAA", 0.3]]));
+    expect(t.weights.get("AAA")).toBe(0.4);
+  });
+
+  it("지난 목표가 없는 종목이나 끈 설정에서는 지금처럼 목표에 맞춘다", () => {
+    expect(normalizeDecision(decision([["AAA", 0.2]]), ["AAA"], new Map([["AAA", 0.28]]), hold([])).weights.get("AAA")).toBe(0.2);
+    expect(normalizeDecision(decision([["AAA", 0.2]]), ["AAA"], new Map([["AAA", 0.28]]), limits).weights.get("AAA")).toBe(0.2);
+  });
+
+  it("최소 현금은 그래도 지켜서, 합이 넘으면 비율대로 줄인다", () => {
+    const t = normalizeDecision(
+      decision([["AAA", 0.4], ["BBB", 0.4]]),
+      ["AAA", "BBB"],
+      new Map([["AAA", 0.4], ["BBB", 0.58]]),
+      { ...hold([["AAA", 0.4], ["BBB", 0.4]]), maxWeightPerStock: 0.6 },
+    );
+    const total = [...t.weights.values()].reduce((a, b) => a + b, 0);
+    expect(total).toBeCloseTo(0.95, 6);
+    expect(t.weights.get("BBB")!).toBeGreaterThan(t.weights.get("AAA")!);
+  });
+});

@@ -17,6 +17,7 @@
   "maxRiskPerStock": 0.15,
   "volatilityWindow": "1y",
   "sellOnVolatilityCap": false,
+  "holdWinners": true,
   "maxBuyStepPerDecision": 0.15,
   "bearMarketBuyStepFactor": 0.5,
   "minCashWeight": 0.05,

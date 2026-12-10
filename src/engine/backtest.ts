@@ -1,6 +1,6 @@
 // 백테스트: 봇의 코드 규칙을 과거 일봉 위에서 그대로 돌려 본다.
 // 돌리는 규칙은 판단 주기와 큰 변동 때 앞당긴 판단, 시장 국면(하락장이면 나눠 사기 폭을 줄임), 변동성 상한, 나눠 사기,
-// 최소 현금, 리밸런싱 문턱, 손실 한도다. 모두 봇이 실제 매매에서 부르는 함수를 그대로 부른다.
+// 오른 종목 덜 팔기, 최소 현금, 리밸런싱 문턱, 손실 한도다. 모두 봇이 실제 매매에서 부르는 함수를 그대로 부른다.
 // AI 판단은 과거에 돌리지 않는다. AI 가 그 시절 결과를 이미 알아서 공정하지 않고, 비용도 크다.
 // 대신 'AI 가 판단할 때마다 같은 목표 비중을 낸다'고 두고, 그 비중을 코드 규칙이 어떻게 사고파는지만 본다.
 // 주문은 그날 종가에 체결된다고 보고 수수료·환율은 넣지 않는다. 시장 긴장도(FRED)는 빼고 VIX 만 쓴다.
@@ -41,6 +41,7 @@ export type BacktestRules = Pick<
   | "maxOrderAmount"
   | "maxOrdersPerRun"
   | "stopIfEquityBelow"
+  | "holdWinners"
 >;
 
 export interface BacktestInput {
@@ -260,6 +261,8 @@ function simulateRules(
             minTradeAmount: rules.minTradeAmount,
             rebalanceThreshold: rules.rebalanceThreshold,
           }),
+          // AI 대신 쓰는 판단은 늘 같은 목표라서, 두 번째 판단부터는 '지난번보다 낮추지 않음'이 된다.
+          ...(rules.holdWinners && last ? { holdWinners: { previousTargets: new Map([[symbol, targetWeight]]) } } : {}),
         },
       );
       const plan = planOrders({

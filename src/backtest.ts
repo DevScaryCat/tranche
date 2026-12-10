@@ -269,7 +269,7 @@ function assumptions(ctx: RenderContext): string[] {
   const s = ctx.strategy;
   return [
     `AI 대신 '판단할 때마다 목표 비중 ${signed(ctx.weight).replace("+", "")}'로 두고, 봇의 코드 규칙만 돌렸어요 (AI 판단은 과거에 돌릴 수 없어요)`,
-    `규칙: 판단 ${s.rebalanceEveryDays}일마다 (${Math.round(s.reviewOnMove * 100)}% 넘게 움직이면 앞당김), 나눠 사기 한 번에 +${Math.round(s.maxBuyStepPerDecision * 100)}%p (하락장 ×${s.bearMarketBuyStepFactor}), 변동성 상한 비중×변동성 ≤ ${s.maxRiskPerStock}, 손실 한도 예산의 ${Math.round(s.stopIfEquityBelow * 100)}%`,
+    `규칙: 판단 ${s.rebalanceEveryDays}일마다 (${Math.round(s.reviewOnMove * 100)}% 넘게 움직이면 앞당김), 나눠 사기 한 번에 +${Math.round(s.maxBuyStepPerDecision * 100)}%p (하락장 ×${s.bearMarketBuyStepFactor}), 변동성 상한 비중×변동성 ≤ ${s.maxRiskPerStock}, 오른 종목 덜 팔기 ${s.holdWinners ? "켬" : "끔"}, 손실 한도 예산의 ${Math.round(s.stopIfEquityBelow * 100)}%`,
     `시장 국면은 ${ctx.benchmark} 추세와 VIX 로 매겼어요 (실제 봇이 함께 보는 시장 긴장도는 빠졌어요)`,
     "주문은 그날 종가에 체결된다고 보고 수수료·환율은 넣지 않았어요. 예산은 설정 그대로이고, 결과는 예산 대비 비율이에요",
   ];

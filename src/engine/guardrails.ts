@@ -22,6 +22,12 @@ export interface DecisionLimits {
   sellOnVolatilityCap?: boolean;
   /** 나눠 사기: 한 번 판단에서 한 종목 비중을 올릴 수 있는 최대 폭. 없거나 1 이상이면 제한 없음 */
   maxBuyStep?: number;
+  /**
+   * 오른 종목 덜 팔기 (config 의 holdWinners).
+   * AI 가 목표 비중을 지난 판단에서 원한 비중(previousTargets)보다 낮추지 않았으면, 주가가 올라 목표를 넘은 만큼은 팔지 않고 둔다.
+   * 종목당 최대 비중(변동성 상한 포함)과 최소 현금은 그래도 지킨다. 지난 목표가 없는 종목에는 쓰지 않는다.
+   */
+  holdWinners?: { previousTargets: Map<string, number> };
 }
 
 /**
@@ -87,6 +93,7 @@ export function normalizeDecision(
       notes.push(`${symbol} 비중이 음수(${w})라 0 으로 바꿨어요`);
       w = 0;
     }
+    const wanted = w;
     const cap = capOf(symbol);
     if (w > cap.max) {
       notes.push(`${symbol} 비중 ${roundTo(w, 3)} 을 ${cap.label} 로 줄였어요`);
@@ -98,6 +105,15 @@ export function normalizeDecision(
         `${symbol} 은(는) 나눠 사요: 목표 ${roundTo(w, 3)} 중 이번엔 ${roundTo(limited, 3)} 까지만 올려요 (한 번에 최대 +${roundTo(step, 3)})`,
       );
       w = limited;
+    }
+    const prev = limits.holdWinners?.previousTargets.get(symbol);
+    const current = currentOf(symbol);
+    if (prev !== undefined && wanted >= prev - 1e-9 && current > w + 1e-9) {
+      const keep = Math.min(current, cap.max);
+      if (keep > w) {
+        notes.push(`${symbol} 은(는) 올라서 목표 ${roundTo(w, 3)} 를 넘었지만 AI 가 비중을 낮추지 않아 ${roundTo(keep, 3)} 그대로 둬요`);
+        w = keep;
+      }
     }
     weights.set(symbol, w);
   }
