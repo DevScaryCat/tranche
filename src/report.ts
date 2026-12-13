@@ -335,12 +335,12 @@ export function summarizeForNotice(r: ReportInput): string {
 }
 
 const TG_STATUS: Record<ExecResult["status"], string> = {
-  DRY_RUN: "시험이라 주문 안 냄",
+  DRY_RUN: "(시험, 주문 안 냄)",
   FILLED: "체결",
   PARTIAL: "일부 체결",
   PENDING: "체결 대기",
   SKIPPED: "건너뜀",
-  FAILED: "실패 ❌",
+  FAILED: "실패",
 };
 
 /** HTML(텔레그램 알림·리포트의 펼침 블록)에 넣을 글자를 이스케이프한다. */
@@ -349,58 +349,57 @@ export function escapeHtml(s: string): string {
 }
 
 /**
- * 텔레그램 알림 (HTML). 휴대폰에서 한눈에 보이게 핵심만 담는다:
- * 계좌, 주문, 목표 비중, AI 요약(눌러서 펼침), 시장 국면, 다음 판단.
+ * 텔레그램 알림 (HTML). 휴대폰에서 한눈에 보이게 아이콘 없이 핵심만 담는다:
+ * 한 줄 정리(AI 요약의 첫 문장), 주문·비중·계좌·시장 한 줄씩, 나머지 설명은 눌러서 펼친다.
  */
 export function telegramSummary(r: ReportInput, opts: { title: string; haltReason?: string }): string {
   const money = (v: number) => formatMoney(v, r.strategy.market);
   const w = (v: number) => `${Math.round(v * 100)}%`;
-  const out: string[] = [];
-  out.push(`${opts.haltReason ? "⚠️" : "📈"} <b>${escapeHtml(opts.title)}</b>`);
+  const row = (label: string, text: string) => `<b>${label}</b>  ${text}`;
+  const out: string[] = [`<b>${escapeHtml(opts.title)}</b>`];
   // 판단 이유에는 앞당긴 가격 조건도 들어 있다 ("앞당긴 판단 — ...").
   const [why, ...trigger] = (r.reviewReason ?? "정기 판단").split(" — ");
   out.push(escapeHtml(`${kstShort(r.now)} · ${why}`));
-  if (trigger.length > 0) out.push(`⏰ ${escapeHtml(trigger.join(" — "))}`);
 
-  out.push("", `💼 <b>봇 계좌</b>  ${money(r.performanceEquity)} (예산 대비 ${signedPct(r.performanceEquity / r.strategy.budget - 1)})`);
+  const [headline, rest] = splitHeadline(r.analysis?.decision.summary ?? "");
+  if (headline) out.push("", `<b>${escapeHtml(headline)}</b>`);
 
+  out.push("");
+  if (trigger.length > 0) out.push(row("조건", escapeHtml(trigger.join(" — "))));
   const results = r.execution?.results ?? [];
-  out.push("", results.length > 0 ? `🛒 <b>주문 ${results.length}건</b>` : `🛒 <b>주문 없음</b>${noMoney(r) ? " (쓸 수 있는 현금이 없어요)" : ""}`);
-  for (const x of results) {
+  const orders = results.map((x) => {
     const size = x.order.quantity !== null ? `${x.order.quantity}주` : x.order.amount !== null ? money(x.order.amount) : "";
-    out.push(`${x.order.side === "BUY" ? "🟢 매수" : "🔴 매도"} <b>${escapeHtml(x.order.symbol)}</b> ${escapeHtml(size)} · ${TG_STATUS[x.status]}`);
-  }
-
+    return escapeHtml(`${x.order.side === "BUY" ? "매수" : "매도"} ${x.order.symbol} ${size} ${TG_STATUS[x.status]}`.replace(/\s+/g, " "));
+  });
+  out.push(row("주문", orders.length > 0 ? orders.join(", ") : noMoney(r) ? "없음 (쓸 수 있는 현금이 없어요)" : "없음"));
   if (r.targets) {
     const current = new Map(r.positions.map((p) => [p.symbol, p.weight]));
-    const rows = [...new Set([...r.targets.weights.keys(), ...current.keys()])]
+    const weights = [...new Set([...r.targets.weights.keys(), ...current.keys()])]
       .map((symbol) => ({ symbol, from: current.get(symbol) ?? 0, to: r.targets!.weights.get(symbol) ?? current.get(symbol) ?? 0 }))
       .filter((x) => x.from >= 0.005 || x.to >= 0.005)
-      .sort((a, b) => b.to - a.to || b.from - a.from);
-    out.push("", "🎯 <b>목표 비중</b>");
-    for (const x of rows) {
-      const name = escapeHtml(x.symbol);
-      out.push(w(x.from) === w(x.to) ? `${name} <b>${w(x.to)}</b>` : `${name} ${w(x.from)} → <b>${w(x.to)}</b>`);
-    }
-    out.push(`현금 <b>${w(r.targets.cashWeight)}</b>`);
+      .sort((a, b) => b.to - a.to || b.from - a.from)
+      .map((x) => escapeHtml(w(x.from) === w(x.to) ? `${x.symbol} ${w(x.to)}` : `${x.symbol} ${w(x.from)} → ${w(x.to)}`));
+    out.push(row("비중", [...weights, `현금 ${w(r.targets.cashWeight)}`].join(" · ")));
   }
+  out.push(row("계좌", `${money(r.performanceEquity)} (예산 대비 ${signedPct(r.performanceEquity / r.strategy.budget - 1)})`));
+  const next = opts.haltReason ? "다음 실행 때 다시 판단" : `다음 판단 ${r.strategy.rebalanceEveryDays}일 뒤`;
+  out.push(row("시장", r.regime ? `${escapeHtml(r.regime.label)} · ${next}` : next));
 
-  if (opts.haltReason) out.push("", `⚠️ ${escapeHtml(opts.haltReason)}`, "남은 주문은 멈췄어요. 다음 실행 때 증권사 주문 목록에서 자동으로 확인해요.");
-
-  if (r.analysis) {
-    const summary = r.analysis.decision.summary.trim();
-    out.push("", "💡 <b>AI 판단</b>", `<blockquote expandable>${escapeHtml(summary.length > 1500 ? `${summary.slice(0, 1500)}…` : summary)}</blockquote>`);
+  if (opts.haltReason) {
+    out.push("", row("멈춤", `${escapeHtml(opts.haltReason)} 남은 주문은 다음 실행 때 증권사 주문 목록에서 자동으로 확인해요.`));
   }
-
-  const footer: string[] = [];
-  if (r.regime) footer.push(`🌡 시장: ${escapeHtml(r.regime.label)}`);
-  if (opts.haltReason) footer.push("📅 다음 판단: 다음 실행 때 다시 해요");
-  else {
-    const move = r.strategy.reviewOnMove > 0 ? ` (${pct(r.strategy.reviewOnMove, 0)} 넘게 움직이면 앞당겨요)` : "";
-    footer.push(`📅 다음 판단: ${r.strategy.rebalanceEveryDays}일 뒤${move}`);
-  }
-  out.push("", ...footer);
+  if (rest) out.push("", `<blockquote expandable>${escapeHtml(rest.length > 1500 ? `${rest.slice(0, 1500)}…` : rest)}</blockquote>`);
   return out.join("\n");
+}
+
+/** AI 요약을 첫 문장(한 줄 정리)과 나머지로 나눈다. 첫 문장이 너무 길면 그대로 나머지에 둔다. */
+function splitHeadline(summary: string): [string, string] {
+  const s = summary.trim();
+  if (!s) return ["", ""];
+  const m = /^(.+?[.!?])(?:\s+|$)/s.exec(s);
+  const first = (m?.[1] ?? s).trim();
+  if (first.length > 160) return ["", s];
+  return [first, s.slice(m ? m[0].length : s.length).trim()];
 }
 
 /** 12월 8일 (화) 00:35 */

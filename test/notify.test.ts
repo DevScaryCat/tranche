@@ -21,10 +21,13 @@ describe("텔레그램 알림", () => {
     expect(sent).toEqual([expect.objectContaining({ text: "<b>꾸민</b>", parse_mode: "HTML" })]);
   });
 
-  it("꾸민 메시지가 없으면 제목을 굵게 하고 본문의 <, & 는 이스케이프한다", async () => {
+  it("꾸민 메시지가 없으면 제목을 굵게 하고 본문의 <, & 는 이스케이프한다. 아이콘은 경고·오류에만 붙인다", async () => {
     const { fetchImpl, sent } = fakeTelegram(ok);
-    await makeNotifier(env, () => {}, fetchImpl, false)({ level: "error", title: "오류", body: "a < b & c" });
+    const notify = makeNotifier(env, () => {}, fetchImpl, false);
+    await notify({ level: "error", title: "오류", body: "a < b & c" });
+    await notify({ level: "info", title: "알림", body: "본문" });
     expect(sent[0]).toMatchObject({ text: "<b>🛑 오류</b>\n\na &lt; b &amp; c", parse_mode: "HTML" });
+    expect(sent[1]).toMatchObject({ text: "<b>알림</b>\n\n본문" });
   });
 
   it("텔레그램이 HTML 을 받지 않으면(HTTP 400) 꾸미지 않은 글로 다시 보낸다", async () => {

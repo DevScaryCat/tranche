@@ -198,21 +198,28 @@ describe("미국 주식", () => {
     }
   });
 
-  it("텔레그램에는 계좌·주문·목표 비중·AI 요약·다음 판단만 꾸며서 보낸다", async () => {
+  it("텔레그램에는 아이콘 없이 한 줄 정리와 주문·비중·계좌·시장만 보낸다", async () => {
     const t = await setup({ withUsData: false });
+    t.analyst.next = { ...decision([["AAPL", 0.4], ["VOO", 0.4]]), summary: "애플과 S&P500 에 40%씩 넣어요. 실적이 안정적이에요." };
     expect((await runCycle(t.strategy, t.deps, { live: true })).status).toBe("DONE");
-    const html = t.notices.at(-1)!.html!;
-    expect(html.split("\n").slice(0, 2)).toEqual(["📈 <b>AI 리밸런싱 완료</b>", "12월 8일 (화) 00:35 · 첫 판단"]);
-    expect(html).toContain("💼 <b>봇 계좌</b>  $100.00 (예산 대비 +0.0%)");
-    expect(html).toContain("🛒 <b>주문 2건</b>\n🟢 매수 <b>AAPL</b> $40.00 · 체결\n🟢 매수 <b>VOO</b> $40.00 · 체결");
-    expect(html).toContain("🎯 <b>목표 비중</b>\nAAPL 0% → <b>40%</b>\nVOO 0% → <b>40%</b>\n현금 <b>20%</b>");
-    expect(html).toContain("💡 <b>AI 판단</b>\n<blockquote expandable>테스트용 결정이에요.</blockquote>");
-    expect(html).toContain("📅 다음 판단: 7일 뒤");
+    expect(t.notices.at(-1)!.html!.split("\n")).toEqual([
+      "<b>AI 리밸런싱 완료</b>",
+      "12월 8일 (화) 00:35 · 첫 판단",
+      "",
+      "<b>애플과 S&amp;P500 에 40%씩 넣어요.</b>",
+      "",
+      "<b>주문</b>  매수 AAPL $40.00 체결, 매수 VOO $40.00 체결",
+      "<b>비중</b>  AAPL 0% → 40% · VOO 0% → 40% · 현금 20%",
+      "<b>계좌</b>  $100.00 (예산 대비 +0.0%)",
+      expect.stringMatching(/^<b>시장<\/b>  .+ · 다음 판단 7일 뒤$/),
+      "",
+      "<blockquote expandable>실적이 안정적이에요.</blockquote>",
+    ]);
     // 시험 실행은 제목과 주문 상태로 알린다
     const dry = await setup({ withUsData: false });
     await runCycle(dry.strategy, dry.deps, { live: false });
-    expect(dry.notices.at(-1)!.html).toMatch(/^📈 <b>\[실전 스위치 꺼짐\] AI 리밸런싱 완료<\/b>/);
-    expect(dry.notices.at(-1)!.html).toContain("🟢 매수 <b>AAPL</b> $40.00 · 시험이라 주문 안 냄");
+    expect(dry.notices.at(-1)!.html).toMatch(/^<b>\[실전 스위치 꺼짐\] AI 리밸런싱 완료<\/b>/);
+    expect(dry.notices.at(-1)!.html).toContain("<b>주문</b>  매수 AAPL $40.00 (시험, 주문 안 냄)");
   });
 });
 

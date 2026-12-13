@@ -44,7 +44,8 @@ export function makeNotifier(
 /** 꾸민 메시지(HTML)를 보내고, 텔레그램이 형식을 받지 않으면(HTTP 400) 꾸미지 않은 글로 다시 보낸다. */
 async function sendTelegram(bot: TelegramBot, chatId: string, n: Notice): Promise<void> {
   const plain = `${ICON[n.level]} ${n.title}\n\n${n.body}`;
-  const html = n.html ?? `<b>${ICON[n.level]} ${escapeHtml(n.title)}</b>\n\n${escapeHtml(n.body)}`;
+  // 꾸민 알림은 아이콘을 줄인다: 주의가 필요한 알림(경고·오류)에만 붙인다.
+  const html = n.html ?? `<b>${n.level === "info" ? "" : `${ICON[n.level]} `}${escapeHtml(n.title)}</b>\n\n${escapeHtml(n.body)}`;
   if (html.length > 4000) return bot.send(chatId, plain);
   try {
     await bot.send(chatId, html, { html: true });

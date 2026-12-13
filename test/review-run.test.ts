@@ -50,7 +50,8 @@ describe("가격 조건으로 판단 앞당기기", () => {
     expect(t.analyst.inputs[1]!.reviewReason).toBe("앞당긴 판단 — 111111 현재가 17,500원가 감시 가격 18,000원 이하예요");
     expect(t.notices.at(-1)!.title).toBe("[실전 스위치 꺼짐] 가격 조건으로 앞당긴 AI 리밸런싱 완료");
     expect(t.notices.at(-1)!.body).toContain("가격 조건: 111111 현재가 17,500원");
-    expect(t.notices.at(-1)!.html).toContain(" · 앞당긴 판단\n⏰ 111111 현재가 17,500원가 감시 가격 18,000원 이하예요");
+    expect(t.notices.at(-1)!.html).toContain(" · 앞당긴 판단\n");
+    expect(t.notices.at(-1)!.html).toContain("<b>조건</b>  111111 현재가 17,500원가 감시 가격 18,000원 이하예요");
     expect(await readFile(out.reportPath!, "utf8")).toContain("- 판단 이유: 앞당긴 판단 — 111111");
 
     // 계속 아래에 있어도 다시 판단하지 않는다
