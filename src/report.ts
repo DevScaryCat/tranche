@@ -334,6 +334,85 @@ export function summarizeForNotice(r: ReportInput): string {
   return lines.join("\n");
 }
 
+const TG_STATUS: Record<ExecResult["status"], string> = {
+  DRY_RUN: "시험이라 주문 안 냄",
+  FILLED: "체결",
+  PARTIAL: "일부 체결",
+  PENDING: "체결 대기",
+  SKIPPED: "건너뜀",
+  FAILED: "실패 ❌",
+};
+
+/** HTML(텔레그램 알림·리포트의 펼침 블록)에 넣을 글자를 이스케이프한다. */
+export function escapeHtml(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+/**
+ * 텔레그램 알림 (HTML). 휴대폰에서 한눈에 보이게 핵심만 담는다:
+ * 계좌, 주문, 목표 비중, AI 요약(눌러서 펼침), 시장 국면, 다음 판단.
+ */
+export function telegramSummary(r: ReportInput, opts: { title: string; haltReason?: string }): string {
+  const money = (v: number) => formatMoney(v, r.strategy.market);
+  const w = (v: number) => `${Math.round(v * 100)}%`;
+  const out: string[] = [];
+  out.push(`${opts.haltReason ? "⚠️" : "📈"} <b>${escapeHtml(opts.title)}</b>`);
+  // 판단 이유에는 앞당긴 가격 조건도 들어 있다 ("앞당긴 판단 — ...").
+  const [why, ...trigger] = (r.reviewReason ?? "정기 판단").split(" — ");
+  out.push(escapeHtml(`${kstShort(r.now)} · ${why}`));
+  if (trigger.length > 0) out.push(`⏰ ${escapeHtml(trigger.join(" — "))}`);
+
+  out.push("", `💼 <b>봇 계좌</b>  ${money(r.performanceEquity)} (예산 대비 ${signedPct(r.performanceEquity / r.strategy.budget - 1)})`);
+
+  const results = r.execution?.results ?? [];
+  out.push("", results.length > 0 ? `🛒 <b>주문 ${results.length}건</b>` : `🛒 <b>주문 없음</b>${noMoney(r) ? " (쓸 수 있는 현금이 없어요)" : ""}`);
+  for (const x of results) {
+    const size = x.order.quantity !== null ? `${x.order.quantity}주` : x.order.amount !== null ? money(x.order.amount) : "";
+    out.push(`${x.order.side === "BUY" ? "🟢 매수" : "🔴 매도"} <b>${escapeHtml(x.order.symbol)}</b> ${escapeHtml(size)} · ${TG_STATUS[x.status]}`);
+  }
+
+  if (r.targets) {
+    const current = new Map(r.positions.map((p) => [p.symbol, p.weight]));
+    const rows = [...new Set([...r.targets.weights.keys(), ...current.keys()])]
+      .map((symbol) => ({ symbol, from: current.get(symbol) ?? 0, to: r.targets!.weights.get(symbol) ?? current.get(symbol) ?? 0 }))
+      .filter((x) => x.from >= 0.005 || x.to >= 0.005)
+      .sort((a, b) => b.to - a.to || b.from - a.from);
+    out.push("", "🎯 <b>목표 비중</b>");
+    for (const x of rows) {
+      const name = escapeHtml(x.symbol);
+      out.push(w(x.from) === w(x.to) ? `${name} <b>${w(x.to)}</b>` : `${name} ${w(x.from)} → <b>${w(x.to)}</b>`);
+    }
+    out.push(`현금 <b>${w(r.targets.cashWeight)}</b>`);
+  }
+
+  if (opts.haltReason) out.push("", `⚠️ ${escapeHtml(opts.haltReason)}`, "남은 주문은 멈췄어요. 다음 실행 때 증권사 주문 목록에서 자동으로 확인해요.");
+
+  if (r.analysis) {
+    const summary = r.analysis.decision.summary.trim();
+    out.push("", "💡 <b>AI 판단</b>", `<blockquote expandable>${escapeHtml(summary.length > 1500 ? `${summary.slice(0, 1500)}…` : summary)}</blockquote>`);
+  }
+
+  const footer: string[] = [];
+  if (r.regime) footer.push(`🌡 시장: ${escapeHtml(r.regime.label)}`);
+  if (opts.haltReason) footer.push("📅 다음 판단: 다음 실행 때 다시 해요");
+  else {
+    const move = r.strategy.reviewOnMove > 0 ? ` (${pct(r.strategy.reviewOnMove, 0)} 넘게 움직이면 앞당겨요)` : "";
+    footer.push(`📅 다음 판단: ${r.strategy.rebalanceEveryDays}일 뒤${move}`);
+  }
+  out.push("", ...footer);
+  return out.join("\n");
+}
+
+/** 12월 8일 (화) 00:35 */
+function kstShort(d: Date): string {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+      .formatToParts(d)
+      .map((x) => [x.type, x.value]),
+  );
+  return `${p.month}월 ${p.day}일 (${p.weekday}) ${p.hour}:${p.minute}`;
+}
+
 /** 봇 보유도 없고 살 돈도 없는 상태 (달러 환전 전 등) */
 function noMoney(r: ReportInput): boolean {
   return r.positions.length === 0 && r.botCash < Math.max(r.strategy.minTradeAmount, 0.01);
@@ -686,8 +765,4 @@ function pushResearch(r: ReportInput, label: (s: string) => string, push: Push):
   }
   for (const i of x.issues) push(`- ${title(i.subject)}: 조사하지 못했어요 — ${oneLine(i.error)}`);
   if (x.issues.length > 0) push("");
-}
-
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }

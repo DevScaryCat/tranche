@@ -197,4 +197,22 @@ describe("미국 주식", () => {
       expect(sells).toHaveLength(holdWinners ? 0 : 1);
     }
   });
+
+  it("텔레그램에는 계좌·주문·목표 비중·AI 요약·다음 판단만 꾸며서 보낸다", async () => {
+    const t = await setup({ withUsData: false });
+    expect((await runCycle(t.strategy, t.deps, { live: true })).status).toBe("DONE");
+    const html = t.notices.at(-1)!.html!;
+    expect(html.split("\n").slice(0, 2)).toEqual(["📈 <b>AI 리밸런싱 완료</b>", "12월 8일 (화) 00:35 · 첫 판단"]);
+    expect(html).toContain("💼 <b>봇 계좌</b>  $100.00 (예산 대비 +0.0%)");
+    expect(html).toContain("🛒 <b>주문 2건</b>\n🟢 매수 <b>AAPL</b> $40.00 · 체결\n🟢 매수 <b>VOO</b> $40.00 · 체결");
+    expect(html).toContain("🎯 <b>목표 비중</b>\nAAPL 0% → <b>40%</b>\nVOO 0% → <b>40%</b>\n현금 <b>20%</b>");
+    expect(html).toContain("💡 <b>AI 판단</b>\n<blockquote expandable>테스트용 결정이에요.</blockquote>");
+    expect(html).toContain("📅 다음 판단: 7일 뒤");
+    // 시험 실행은 제목과 주문 상태로 알린다
+    const dry = await setup({ withUsData: false });
+    await runCycle(dry.strategy, dry.deps, { live: false });
+    expect(dry.notices.at(-1)!.html).toMatch(/^📈 <b>\[실전 스위치 꺼짐\] AI 리밸런싱 완료<\/b>/);
+    expect(dry.notices.at(-1)!.html).toContain("🟢 매수 <b>AAPL</b> $40.00 · 시험이라 주문 안 냄");
+  });
 });
+

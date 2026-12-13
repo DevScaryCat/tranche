@@ -21,7 +21,7 @@ import { scenarioValue } from "./engine/scenarios";
 import { buildTrackRecord } from "./engine/track-record";
 import { findReviewTriggers, markAlertsFired } from "./engine/triggers";
 import type { Notifier } from "./notify";
-import { renderReport, summarizeForNotice, writeReport, type ReportInput } from "./report";
+import { renderReport, summarizeForNotice, telegramSummary, writeReport, type ReportInput } from "./report";
 import { addAiSpend, Ledger, loadState, MAX_DECISION_HISTORY, saveState, spendMonth, updateLessons, type ModeState } from "./state";
 import type { Broker } from "./toss/types";
 import { currencyOf, errorMessage, formatMoney, kstDate, kstDateTime, kstStamp, num, pct, roundTo } from "./util";
@@ -573,9 +573,11 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
   mode.lastReport = reportPath;
   await saveState(paths.state, state);
 
+  const title = `${opts.live ? "" : "[실전 스위치 꺼짐] "}${triggers.length > 0 && reviewReason.startsWith("앞당긴") ? "가격 조건으로 앞당긴 " : ""}AI 리밸런싱 ${execution.haltReason ? "중단" : "완료"}`;
   await deps.notify({
     level: execution.haltReason ? "warn" : "info",
-    title: `${opts.live ? "" : "[실전 스위치 꺼짐] "}${triggers.length > 0 && reviewReason.startsWith("앞당긴") ? "가격 조건으로 앞당긴 " : ""}AI 리밸런싱 ${execution.haltReason ? "중단" : "완료"}`,
+    title,
+    html: telegramSummary(report, { title, ...(execution.haltReason ? { haltReason: execution.haltReason } : {}) }),
     body:
       summarizeForNotice(report) +
       (execution.haltReason

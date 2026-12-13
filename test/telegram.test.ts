@@ -116,3 +116,16 @@ describe(".env 한 줄 바꾸기", () => {
     );
   });
 });
+
+describe("꾸민 알림 (HTML)", () => {
+  it("html 이면 parse_mode 를 붙이고 자르지 않는다", async () => {
+    const { fetchImpl, calls } = fakeTelegram(() => ok({}));
+    const bot = new TelegramBot(TOKEN, fetchImpl);
+    await bot.send(42, "<b>제목</b>", { html: true });
+    await bot.send(42, "x".repeat(5000));
+    expect(calls[0]!.body).toMatchObject({ chat_id: 42, text: "<b>제목</b>", parse_mode: "HTML" });
+    expect(calls[1]!.body.parse_mode).toBeUndefined();
+    expect(String(calls[1]!.body.text)).toHaveLength(4000);
+  });
+});
+

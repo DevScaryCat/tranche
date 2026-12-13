@@ -94,8 +94,11 @@ export class TelegramBot {
   }
 
   /** 연결 문제로 실패하면 잠깐 기다렸다가 두 번 더 보내 본다. 텔레그램이 거절한 경우(토큰·대화방 오류)는 바로 실패한다. */
-  async send(chatId: string | number, text: string): Promise<void> {
-    const body = { chat_id: chatId, text: text.slice(0, 4000), disable_web_page_preview: true };
+  async send(chatId: string | number, text: string, opts: { html?: boolean } = {}): Promise<void> {
+    // HTML 은 자르면 태그가 깨지므로 보내는 쪽에서 길이를 맞춘다.
+    const body = opts.html
+      ? { chat_id: chatId, text, parse_mode: "HTML", disable_web_page_preview: true }
+      : { chat_id: chatId, text: text.slice(0, 4000), disable_web_page_preview: true };
     for (let attempt = 0; ; attempt++) {
       try {
         await this.call("sendMessage", body);
