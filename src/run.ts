@@ -12,7 +12,7 @@ import type { NewsItem, NewsProvider } from "./data/news";
 import type { CboeClient, FinraClient, VolatilityStructure } from "./data/positioning";
 import type { SecClient } from "./data/sec";
 import { executePlan } from "./engine/executor";
-import { buyStepWithOrderFloor, normalizeDecision } from "./engine/guardrails";
+import { buyStepWithOrderFloor, firstBySymbol, normalizeDecision, NOT_LOWERED_TOLERANCE } from "./engine/guardrails";
 import { checkTradingWindow } from "./engine/market-hours";
 import { computeQuantSignals } from "./engine/quant";
 import { planOrders } from "./engine/rebalance";
@@ -22,9 +22,20 @@ import { buildTrackRecord } from "./engine/track-record";
 import { findReviewTriggers, markAlertsFired } from "./engine/triggers";
 import type { Notifier } from "./notify";
 import { renderReport, summarizeForNotice, telegramSummary, writeReport, type ReportInput } from "./report";
-import { addAiSpend, Ledger, loadState, MAX_DECISION_HISTORY, saveState, spendMonth, updateLessons, type ModeState } from "./state";
+import {
+  addAiSpend,
+  cutUnfinished,
+  Ledger,
+  loadState,
+  MAX_DECISION_HISTORY,
+  saveState,
+  spendMonth,
+  updateLessons,
+  type ModeState,
+  type PendingCut,
+} from "./state";
 import type { Broker } from "./toss/types";
-import { currencyOf, errorMessage, formatMoney, kstDate, kstDateTime, kstStamp, num, pct, roundTo } from "./util";
+import { currencyOf, errorMessage, formatMoney, kstDate, kstDateTime, kstStamp, num, pct, roundQty, roundTo } from "./util";
 
 export interface RunDeps {
   broker: Broker;
@@ -211,8 +222,12 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
   if (buyingPower < allowance) {
     notes.push(`계좌의 매수 가능 금액(${money(buyingPower)})이 남은 예산(${money(allowance)})보다 적어서 ${money(botCash)}까지만 써요`);
   }
-  const sleeveEquity = positions.reduce((a, p) => a + p.value, 0) + botCash;
+  const positionsValue = positions.reduce((a, p) => a + p.value, 0);
+  const sleeveEquity = positionsValue + botCash;
   for (const p of positions) p.weight = sleeveEquity > 0 ? p.value / sleeveEquity : 0;
+  // 계좌 현금이 남은 예산보다 적으면 운용 금액이 그만큼 작게 잡혀서, 주가가 그대로여도 비중이 커 보인다.
+  // '예산만큼 현금이 있었다면'의 운용 금액과 견줘 몇 배 크게 잡혔는지를 안전장치에 넘겨서, 그 이유만으로는 팔지 않게 한다.
+  const weightInflation = sleeveEquity > 0 ? Math.max(1, (positionsValue + allowance) / sleeveEquity) : 1;
   const performanceEquity = ledgerValue + allowance;
 
   // 6. 손실 한도 (판단하는 날이 아니어도 돌 때마다 확인한다. AI 를 부르지 않아 비용이 없다)
@@ -421,6 +436,13 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
     baseReport.research = research;
   }
 
+  // 지난 판단에서 AI 가 비중을 낮춰 팔기로 했는데 아직 다 팔리지 않은 종목 (주문 실패·미룸). AI 에게 알리고 13단계에서 쓴다.
+  const heldQuantity = new Map(positions.map((p) => [p.symbol, p.quantity]));
+  const unfinishedCuts = new Map<string, PendingCut>();
+  for (const [symbol, cut] of Object.entries(mode.pendingCuts ?? {})) {
+    if (universe.has(symbol) && cut && cutUnfinished(cut, heldQuantity.get(symbol) ?? 0)) unfinishedCuts.set(symbol, cut);
+  }
+
   // 12. AI 판단
   let analysis: AnalystResult;
   try {
@@ -445,6 +467,7 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
       },
       dossiers,
       previous: mode.lastDecision ?? null,
+      unfinishedCuts: [...unfinishedCuts].map(([symbol, cut]) => ({ symbol, baseline: cut.baseline })),
       benchmarks,
       reviewReason,
       investorProfile: strategy.investorProfile ?? null,
@@ -480,7 +503,24 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
 
   // 13. 안전장치(종목당·변동성 상한, 나눠 사기, 오른 종목 덜 팔기, 최소 현금)로 보정 → 주문 계획 → 주문
   // 오른 종목 덜 팔기는 지난번 AI 가 원한 비중(ai_weight, 없으면 target_weight)과 비교한다.
-  const previousTargets = new Map((mode.lastDecision?.positions ?? []).map((p) => [p.symbol, p.ai_weight ?? p.target_weight]));
+  // 다만 지난 판단에서 AI 가 비중을 낮춰 팔기로 한 주식이 아직 남아 있으면(주문 실패·미룸), 낮추기 전 비중과 비교한다.
+  // 그래야 AI 가 같은 비중을 다시 적었을 때 '낮추지 않았다'로 읽혀서 그 주식을 계속 들고 있는 일이 없다.
+  const previousTargets = new Map<string, number>();
+  for (const p of mode.lastDecision?.positions ?? []) {
+    const cut = unfinishedCuts.get(p.symbol);
+    if (cut) {
+      const now = `지금 ${roundTo(heldQuantity.get(p.symbol) ?? 0, 6)}주, 남기려던 수량 ${cut.to}주`;
+      const left = opts.live
+        ? `지난 판단에서 팔기로 한 만큼이 아직 다 팔리지 않았어요 (${now})`
+        : `지난 시험 실행에서 팔기로 한 만큼이 그대로 있어요 (시험 실행이라 주문을 내지 않았어요. ${now})`;
+      notes.push(
+        `${p.symbol}: ${left}. AI 가 이번에도 낮춘 비중을 적으면 그 비중에 맞춰 다시 팔아요. 차이가 리밸런싱 문턱보다 작으면 이번엔 팔지 않아요.`,
+      );
+      if (cut.baseline !== null) previousTargets.set(p.symbol, cut.baseline);
+      continue;
+    }
+    previousTargets.set(p.symbol, p.ai_weight ?? p.target_weight);
+  }
   const targets = normalizeDecision(
     analysis.decision,
     strategy.universe,
@@ -491,6 +531,7 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
       caps,
       sellOnVolatilityCap: strategy.sellOnVolatilityCap,
       maxBuyStep,
+      weightInflation,
       ...(strategy.holdWinners && previousTargets.size > 0 ? { holdWinners: { previousTargets } } : {}),
     },
   );
@@ -520,7 +561,35 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
   });
 
   // 14. 기록·리포트·알림
-  const decided = new Map(analysis.decision.positions.map((p) => [p.symbol.trim().toUpperCase(), p]));
+  // 같은 종목이 두 번 나오면 안전장치처럼 처음 값을 쓴다
+  const decided = firstBySymbol(analysis.decision.positions);
+  // AI 가 비중을 낮춰서 팔기로 한 매도를 적어 둔다 (주문 결과와 상관없이). 다음 판단 때 수량으로 다 팔렸는지 확인한다.
+  // AI 가 빠뜨렸거나 지난번보다 낮추지 않은 종목의 매도는 상한이나 최소 현금 때문이라 적지 않는다.
+  // 그런 매도는 안 팔렸으면 다음 판단에서 같은 규칙이 다시 판다. 여기에 적으면 그 뒤에 AI 가 실제로 낮춘 비중을 놓치게 된다.
+  const pendingCuts: Record<string, PendingCut> = {};
+  for (const o of plan.wantedSells) {
+    const p = decided.get(o.symbol);
+    if (!p || targets.kept.has(o.symbol)) continue;
+    const prev = previousTargets.get(o.symbol);
+    const wanted = Number.isFinite(p.target_weight) ? Math.max(0, p.target_weight) : 0;
+    if (prev !== undefined && wanted > 0 && wanted >= prev - NOT_LOWERED_TOLERANCE) continue;
+    const from = heldQuantity.get(o.symbol) ?? 0;
+    // AI 가 원한 비중만큼의 수량. 지금 가진 만큼 이상이면 이 매도는 AI 가 낮춰서가 아니라 최소 현금 등 때문이다.
+    // 최소 현금 등으로 AI 뜻보다 더 팔기로 했어도, 다음 판단에서 다시 팔 것은 AI 가 원한 수량까지만이다.
+    const aiQuantity = o.estPrice > 0 ? (wanted * sleeveEquity) / o.estPrice : 0;
+    if (aiQuantity >= from - 1e-12) continue;
+    pendingCuts[o.symbol] = {
+      from,
+      to: roundQty(market, Math.max(0, from - (o.quantity ?? 0), aiQuantity)),
+      baseline: prev ?? null,
+    };
+  }
+  // 현재가가 없어 이번에 계획을 세우지 못한 종목은, 덜 끝난 매도 기록을 그대로 넘긴다 (현재가가 돌아오면 다시 판다).
+  for (const [symbol, cut] of unfinishedCuts) {
+    if (!(symbol in pendingCuts) && !((prices.get(symbol) ?? 0) > 0)) pendingCuts[symbol] = cut;
+  }
+  if (Object.keys(pendingCuts).length > 0) mode.pendingCuts = pendingCuts;
+  else delete mode.pendingCuts;
   mode.lastDecision = {
     at: now.toISOString(),
     summary: analysis.decision.summary,
@@ -531,8 +600,12 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
         target_weight: roundTo(w, 4),
         thesis: p?.thesis ?? "",
         ...(prices.get(symbol) ? { price_at_decision: prices.get(symbol) } : {}),
-        // AI 가 원한 비중이 안전장치(나눠 사기 등)로 잘렸으면 다음 판단 때 알 수 있게 남긴다.
-        ...(p && Math.abs(p.target_weight - w) > 0.005 ? { ai_weight: roundTo(p.target_weight, 4) } : {}),
+        // AI 가 원한 비중이 안전장치(나눠 사기 등)로 달라졌으면 다음 판단 때 알 수 있게 남긴다.
+        // 다음 판단의 '오른 종목 덜 팔기'가 이 값과 비교하므로, 코드가 AI 뜻보다 많이 둔 종목(kept)은 차이가 작아도 남긴다.
+        // 안 그러면 코드가 둔 비중이 기준이 되어, AI 가 같은 비중을 다시 적어도 '낮췄다'로 읽혀 팔게 된다.
+        ...(p && (targets.kept.has(symbol) || Math.abs(p.target_weight - w) > 0.005) ? { ai_weight: roundTo(p.target_weight, 4) } : {}),
+        // AI 가 빠뜨린 종목은 판단이 없었으니 비교 기준을 그대로 넘긴다.
+        ...(!p && previousTargets.has(symbol) ? { ai_weight: previousTargets.get(symbol)! } : {}),
         ...(p?.sell_triggers?.length ? { sell_triggers: p.sell_triggers } : {}),
         ...(p?.watch?.length ? { watch: p.watch } : {}),
       };

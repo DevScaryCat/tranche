@@ -7,6 +7,11 @@ export interface Targets {
   cashWeight: number;
   /** 사람에게 보여줄 보정 내역 */
   notes: string[];
+  /**
+   * 코드가 지금 비중을 그대로 둔 종목 (오른 종목 덜 팔기로 둔 종목, AI 가 빠뜨려서 유지한 종목).
+   * 이 종목에 매도가 나오면 AI 가 비중을 낮춰서가 아니라 상한이나 최소 현금 때문이다.
+   */
+  kept: Set<string>;
 }
 
 export interface DecisionLimits {
@@ -17,7 +22,8 @@ export interface DecisionLimits {
   /**
    * 변동성 상한을 넘은 보유 종목을 팔아서 맞출지 (기본 true).
    * false 면 변동성 상한은 더 사는 것만 막는다: 이미 상한보다 많이 들고 있으면 그 비중까지는 그대로 둘 수 있다.
-   * 급락해서 변동성이 커진 종목을 바닥에서 억지로 파는 일을 막는다. 종목당 최대 비중은 어느 쪽이든 지킨다.
+   * 급락해서 변동성이 커진 종목을 바닥에서 억지로 파는 일을 막는다. 종목당 최대 비중은 어느 쪽이든 지킨다
+   * (계좌 현금이 남은 예산보다 적을 때는 예산만큼 현금이 있었다고 치고 따진다. weightInflation 참고).
    */
   sellOnVolatilityCap?: boolean;
   /** 나눠 사기: 한 번 판단에서 한 종목 비중을 올릴 수 있는 최대 폭. 없거나 1 이상이면 제한 없음 */
@@ -25,9 +31,33 @@ export interface DecisionLimits {
   /**
    * 오른 종목 덜 팔기 (config 의 holdWinners).
    * AI 가 목표 비중을 지난 판단에서 원한 비중(previousTargets)보다 낮추지 않았으면, 주가가 올라 목표를 넘은 만큼은 팔지 않고 둔다.
-   * 종목당 최대 비중(변동성 상한 포함)과 최소 현금은 그래도 지킨다. 지난 목표가 없는 종목에는 쓰지 않는다.
+   * 종목당 최대 비중(변동성 상한 포함)과 최소 현금은 그래도 지킨다. 지난 목표가 없는 종목과 AI 가 0 을 적은 종목에는 쓰지 않는다.
+   * AI 가 낮춘 비중만큼 아직 팔지 못한 종목은, 부르는 쪽이 낮추기 전 비중을 넣거나 빼서 다시 팔리게 한다 (run.ts 의 pendingCuts).
    */
   holdWinners?: { previousTargets: Map<string, number> };
+  /**
+   * 계좌 현금이 남은 예산보다 적을 때, 비중이 '예산만큼 현금이 있었다면'보다 몇 배 크게 잡혔는지 (1 이상. 없거나 1 이하면 1).
+   * 운용 금액은 '보유 평가액 + 쓸 수 있는 현금'이라, 계좌 현금이 줄면 주가가 그대로여도 비중이 커진다.
+   * 그것만으로 팔지 않게, 파는 쪽 기준(상한을 넘은 만큼 줄이기, 최소 현금을 채우려고 줄이기)은 이 배수만큼 넉넉하게 본다.
+   * 더 사는 것은 지금 비중 기준 그대로 막고, AI 가 스스로 낮춘 비중은 그대로 따른다.
+   */
+  weightInflation?: number;
+}
+
+/**
+ * 오른 종목 덜 팔기에서 'AI 가 비중을 낮추지 않았다'로 볼 여유.
+ * 지난 판단의 비중은 소수 넷째 자리로 반올림해 저장하므로, 그 반올림 차이(최대 0.00005)는 낮춘 것으로 보지 않는다.
+ */
+export const NOT_LOWERED_TOLERANCE = 5e-5 + 1e-9;
+
+/** AI 결정에서 종목별로 처음 나온 항목만 남긴다 (normalizeDecision 도 같은 종목이 두 번 나오면 처음 값을 쓴다) */
+export function firstBySymbol<T extends { symbol: string }>(positions: T[]): Map<string, T> {
+  const out = new Map<string, T>();
+  for (const p of positions) {
+    const symbol = p.symbol.trim().toUpperCase();
+    if (!out.has(symbol)) out.set(symbol, p);
+  }
+  return out;
 }
 
 /**
@@ -51,6 +81,8 @@ export function buyStepWithOrderFloor(
  * - 나눠 사기(maxBuyStep)가 있으면 지금 비중보다 그 폭까지만 올린다
  * - 비중 합이 (1 - 최소 현금 비중)을 넘으면 비율대로 줄인다
  * - AI 가 빠뜨린 후보는 '판단 없음'으로 보고 지금 비중을 유지한다 (실수로 파는 일 방지)
+ * - 계좌 현금이 남은 예산보다 적으면(weightInflation > 1) 그 때문에 커 보이는 비중은 팔지 않는다:
+ *   상한과 최소 현금을 '예산만큼 현금이 있었다면'의 비중으로 따져서 그 기준으로도 넘는 만큼만 팔고, 더 사는 것은 지금 비중 기준으로 막는다
  */
 export function normalizeDecision(
   decision: Decision,
@@ -61,21 +93,42 @@ export function normalizeDecision(
   const allowed = new Set(universe);
   const weights = new Map<string, number>();
   const notes: string[] = [];
+  const kept = new Set<string>();
   const hard = limits.maxWeightPerStock;
   const step = limits.maxBuyStep !== undefined && limits.maxBuyStep < 1 ? limits.maxBuyStep : null;
+  const shortOfCash =
+    limits.weightInflation !== undefined && Number.isFinite(limits.weightInflation) && limits.weightInflation > 1 + 1e-9;
+  const inflation = shortOfCash ? limits.weightInflation! : 1;
   const currentOf = (symbol: string) => Math.max(0, currentWeights.get(symbol) ?? 0);
-  const capOf = (symbol: string) => {
+  const capOf = (symbol: string): { max: number; label: string; budgetBasis?: string } => {
     const c = limits.caps?.get(symbol);
-    if (!c || c.max >= hard) return { max: hard, label: `최대 ${hard}` };
+    const vol = c && c.max < hard ? c : null;
+    // 더 사는 것을 막는 상한
+    const buyCap = vol ? vol.max : hard;
+    const buyLabel = vol ? `변동성 기준 최대 ${roundTo(vol.max, 3)} (${vol.reason})` : `최대 ${hard}`;
     const current = currentOf(symbol);
-    if (limits.sellOnVolatilityCap === false && current > c.max) {
-      const keep = Math.min(current, hard);
+    if (!(current > buyCap)) return { max: buyCap, label: buyLabel };
+    // 이미 상한보다 많이 들고 있을 때 어디까지 그대로 둘지. 그 위로는 판다.
+    const sellCap = vol && limits.sellOnVolatilityCap !== false ? vol.max : hard;
+    const keep = Math.min(current, sellCap * inflation);
+    if (keep > Math.min(current, sellCap)) {
+      const basis = `${vol && limits.sellOnVolatilityCap !== false ? `변동성 기준 최대 ${roundTo(vol.max, 3)}` : `최대 ${hard}`} 를 예산만큼 현금이 있었다고 쳐서 따진 값`;
       return {
         max: keep,
-        label: `지금 비중 ${roundTo(keep, 3)} (변동성 기준 최대 ${roundTo(c.max, 3)}을 이미 넘어서 더 사지 않아요. ${c.reason})`,
+        budgetBasis: keep < current - 1e-9 ? basis : undefined,
+        label:
+          keep < current - 1e-9
+            ? `예산 기준 상한 ${roundTo(keep, 3)} (${basis}이에요. 계좌 현금이 남은 예산보다 적어 비중이 크게 잡혀 있어서, 그 위로 넘는 만큼만 팔아요)`
+            : `지금 비중 ${roundTo(keep, 3)} (계좌 현금이 남은 예산보다 적어서 비중이 크게 잡힌 것이라 팔지 않고, 더 사지만 않아요)`,
       };
     }
-    return { max: c.max, label: `변동성 기준 최대 ${roundTo(c.max, 3)} (${c.reason})` };
+    if (vol && keep > buyCap) {
+      return {
+        max: keep,
+        label: `지금 비중 ${roundTo(keep, 3)} (변동성 기준 최대 ${roundTo(vol.max, 3)}을 이미 넘어서 더 사지 않아요. ${vol.reason})`,
+      };
+    }
+    return { max: buyCap, label: buyLabel };
   };
 
   for (const p of decision.positions) {
@@ -108,11 +161,20 @@ export function normalizeDecision(
     }
     const prev = limits.holdWinners?.previousTargets.get(symbol);
     const current = currentOf(symbol);
-    if (prev !== undefined && wanted >= prev - 1e-9 && current > w + 1e-9) {
+    // AI 가 0 을 적은 종목은 붙잡지 않는다. 다 팔라는 뜻이라, 지난번에도 0 이었는데 주식이 남아 있으면(매도가 덜 끝남) 남은 것을 판다.
+    if (prev !== undefined && wanted > 0 && wanted >= prev - NOT_LOWERED_TOLERANCE && current > w + 1e-9) {
       const keep = Math.min(current, cap.max);
       if (keep > w) {
-        notes.push(`${symbol} 은(는) 올라서 목표 ${roundTo(w, 3)} 를 넘었지만 AI 가 비중을 낮추지 않아 ${roundTo(keep, 3)} 그대로 둬요`);
+        const over = `${symbol} 은(는) 비중이 목표 ${roundTo(w, 3)} 를 넘었지만(주가가 올랐거나 계좌 현금이 줄어서) AI 가 비중을 낮추지 않아`;
+        notes.push(
+          !shortOfCash
+            ? `${symbol} 은(는) 올라서 목표 ${roundTo(w, 3)} 를 넘었지만 AI 가 비중을 낮추지 않아 ${roundTo(keep, 3)} 그대로 둬요`
+            : keep < current - 1e-9
+              ? `${over}, 예산 기준 상한 ${roundTo(keep, 3)} 까지만 줄여요 (${cap.budgetBasis ?? "종목당 최대 비중을 예산만큼 현금이 있었다고 쳐서 따진 값"})`
+              : `${over} ${roundTo(keep, 3)} 그대로 둬요`,
+        );
         w = keep;
+        kept.add(symbol);
       }
     }
     weights.set(symbol, w);
@@ -122,6 +184,7 @@ export function normalizeDecision(
     if (!weights.has(symbol)) {
       const keep = Math.min(currentOf(symbol), capOf(symbol).max);
       weights.set(symbol, keep);
+      kept.add(symbol);
       notes.push(`AI 가 ${symbol} 을(를) 빠뜨려서 지금 비중(${roundTo(keep, 3)})을 유지해요`);
     }
   }
@@ -129,11 +192,52 @@ export function normalizeDecision(
   const maxInvested = 1 - limits.minCashWeight;
   const total = [...weights.values()].reduce((a, b) => a + b, 0);
   if (total > maxInvested + 1e-9) {
-    const scale = maxInvested / total;
+    // 파는 쪽 기준: 계좌 현금이 모자라면 '예산만큼 현금이 있었다면'의 한도(maxInvested × inflation)까지만 비율대로 줄인다.
+    // 현금이 넉넉하면(inflation 1) 한도까지 비율대로 줄이는 예전 계산 그대로다.
+    const scale = Math.min(1, (maxInvested * inflation) / total);
     for (const [s, w] of weights) weights.set(s, w * scale);
-    notes.push(`종목 비중 합(${roundTo(total, 3)})이 한도(${roundTo(maxInvested, 3)})를 넘어서 비율대로 줄였어요`);
+    // 사는 쪽 기준: 그래도 합이 한도를 넘으면(계좌 현금이 모자랄 때만 그렇다) 가진 주식은 팔지 않고 새로 사는 쪽만 더 줄인다.
+    // 비율대로 줄이되, 그러면 가진 주식을 팔게 되는 종목은 가진 만큼(지금 비중과 목표 중 작은 값)에서 멈추고 나머지를 더 줄인다.
+    const stopped = new Set<string>();
+    if (total * scale > maxInvested + 1e-9) {
+      const heldOf = (s: string, w: number) => Math.min(w, currentOf(s));
+      let rate = 0;
+      for (;;) {
+        let fixed = 0;
+        let free = 0;
+        for (const [s, w] of weights) {
+          if (stopped.has(s)) fixed += heldOf(s, w);
+          else free += w;
+        }
+        rate = free > 1e-12 ? Math.min(1, Math.max(0, (maxInvested - fixed) / free)) : 0;
+        let more = false;
+        for (const [s, w] of weights) {
+          if (!stopped.has(s) && w * rate < heldOf(s, w) - 1e-12) {
+            stopped.add(s);
+            more = true;
+          }
+        }
+        if (!more) break;
+      }
+      for (const [s, w] of weights) weights.set(s, stopped.has(s) ? heldOf(s, w) : w * rate);
+    }
+    const over = `종목 비중 합(${roundTo(total, 3)})이 한도(${roundTo(maxInvested, 3)})를 넘어서`;
+    const after = [...weights.values()].reduce((a, b) => a + b, 0);
+    if (stopped.size === 0) {
+      notes.push(`${over} 비율대로 줄였어요`);
+    } else if (!(after > maxInvested + 1e-9)) {
+      notes.push(
+        `${over} 비율대로 줄였어요. 계좌 현금이 남은 예산보다 적을 때는 현금을 채우려고 가진 주식을 팔지 않아서, ${[...stopped].join(", ")} 은(는) 더 줄이지 않고 나머지를 더 줄였어요`,
+      );
+    } else if (scale < 1) {
+      notes.push(`${over} 새로 사지 않고, 가진 비중은 예산만큼 현금이 있을 때의 한도에 맞춰 합 ${roundTo(after, 3)} 까지만 줄였어요`);
+    } else {
+      notes.push(
+        `${over} 새로 사지 않아요. 계좌 현금이 남은 예산보다 적어서 비중이 크게 잡힌 것이라, 현금을 채우려고 가진 주식을 팔지는 않아요 (가진 비중 합 ${roundTo(after, 3)})`,
+      );
+    }
   }
 
   const invested = [...weights.values()].reduce((a, b) => a + b, 0);
-  return { weights, cashWeight: roundTo(1 - invested, 6), notes };
+  return { weights, cashWeight: roundTo(1 - invested, 6), notes, kept };
 }

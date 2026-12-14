@@ -94,6 +94,20 @@ describe("planOrders (국내)", () => {
     });
     expect(plan.orders.map((o) => o.symbol)).toEqual(["222222"]);
     expect(plan.skipped.map((s) => s.symbol)).toEqual(["111111"]);
+    // 미룬 매도도 '팔기로 한 매도'에는 남긴다 (다음 판단 때 다 팔렸는지 확인하는 데 쓴다)
+    expect(plan.wantedSells.map((o) => [o.symbol, o.quantity])).toEqual([["222222", 1], ["111111", 1]]);
+  });
+
+  it("팔기로 한 매도 목록에는 매수나 주문이 안 나가는 작은 차이는 들어가지 않는다", () => {
+    const plan = planOrders({
+      ...kr,
+      positions: [{ symbol: "111111", quantity: 2 }],
+      prices: new Map([...kr.prices, ["333333", 10_000]]),
+      botCash: 60_000,
+      weights: new Map([["111111", 0.38], ["333333", 0.3]]),
+    });
+    expect(plan.orders.map((o) => [o.symbol, o.side])).toEqual([["333333", "BUY"]]);
+    expect(plan.wantedSells).toEqual([]);
   });
 
   it("현재가가 없으면 건너뛴다", () => {

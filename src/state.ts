@@ -232,6 +232,31 @@ export interface ModeState {
   alertsFired?: Record<string, { at: string; price: number }>;
   /** 매니저가 판단과 결과를 돌아보며 정리해 둔 교훈 (반성 메모). 다음 판단 때 다시 건넨다 */
   lessons?: Lessons;
+  /** 지난 판단에서 AI 가 비중을 낮춰 팔기로 한 매도 (종목별). 다음 판단 때 다 팔렸는지 수량으로 확인한다 */
+  pendingCuts?: Record<string, PendingCut>;
+}
+
+/**
+ * AI 가 비중을 낮춰서 팔기로 한 매도 한 건. 주문이 실패하거나 미뤄져서 다 팔리지 않았으면,
+ * 다음 판단 때 '오른 종목 덜 팔기'가 그 주식을 오른 것으로 보고 붙잡지 않게 한다.
+ */
+export interface PendingCut {
+  /** 그때 봇이 가진 수량 */
+  from: number;
+  /** 팔고 나서 남기려던 수량 */
+  to: number;
+  /** 그때 '오른 종목 덜 팔기'가 비교한 비중 (AI 가 낮추기 전에 원한 비중). 없었으면 null */
+  baseline: number | null;
+}
+
+/** 팔기로 한 수량의 이 비율까지는 덜 팔려도 다 팔린 것으로 본다 (소수점 수량 반올림 여유) */
+const CUT_DONE_TOLERANCE = 0.05;
+
+/** 팔기로 한 매도가 아직 다 끝나지 않았는지 (지금 봇이 가진 수량으로 판단한다) */
+export function cutUnfinished(cut: PendingCut, quantityNow: number): boolean {
+  const planned = cut.from - cut.to;
+  if (!(planned > 0)) return false;
+  return quantityNow > cut.to + planned * CUT_DONE_TOLERANCE;
 }
 
 /** 반성 메모: 지난 판단과 그 결과에서 얻은 교훈 (FinCon 식 '말로 하는 강화'). */

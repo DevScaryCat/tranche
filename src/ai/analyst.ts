@@ -76,7 +76,10 @@ export interface PreviousDecision {
     target_weight: number;
     thesis: string;
     price_at_decision?: number;
-    /** AI 가 원했던 비중 (안전장치로 잘려서 target_weight 와 다를 때만) */
+    /**
+     * AI 가 원했던 비중. 안전장치로 달라졌을 때와 코드가 AI 뜻보다 많이 둔 종목에 남긴다.
+     * AI 가 빠뜨린 종목에는 이번에 원한 값이 아니라 지난 비교 기준을 그대로 넘긴다.
+     */
     ai_weight?: number;
     /** 그때 스스로 정한 '비중을 줄일 조건'과 '다음에 확인할 것' */
     sell_triggers?: string[];
@@ -104,6 +107,11 @@ export interface AnalystInput {
   };
   dossiers: Dossier[];
   previous: PreviousDecision | null;
+  /**
+   * 지난 판단에서 비중을 낮춰 팔기로 했는데 (주문 실패·미룸으로) 아직 다 팔리지 않은 종목.
+   * baseline 은 낮추기 전 비중이다 (없으면 null). 그보다 낮은 비중을 적으면 코드가 그 비중까지 다시 판다.
+   */
+  unfinishedCuts?: { symbol: string; baseline: number | null }[];
   /** 시장 흐름 참고용 기준 종목 (사지 않는다) */
   benchmarks?: Benchmark[];
   /** 이번에 판단하는 이유 (정기 판단, 가격 조건으로 앞당김 등) */
@@ -267,7 +275,7 @@ export const SYSTEM_PROMPT = `당신은 한 개인 투자자의 소액 주식 �
 - volatility 는 변동성 상한에 쓴 연 변동성이고, volatility_window 는 그 계산 기간(60d = 최근 60거래일, 1y = 최근 1년), volatility_days 는 실제로 쓴 거래일 수예요. 상장한 지 얼마 안 된 종목은 지표가 비어 있거나 짧은 기간으로 계산돼서 믿을 만하지 않아요.
 - 퀀트 지표는 가격만 본 신호라 사업 가치와 다를 수 있어요. 그것만으로 결정하지 말고 재무·밸류에이션·뉴스와 함께 보세요.
 - constraints.max_weight_by_stock 은 변동성이 큰 종목일수록 낮게 잡은 종목별 최대 비중이에요. 넘기면 코드가 줄이고, 줄인 만큼은 현금으로 남아요. constraints.sell_on_volatility_cap 이 false 면 이 상한은 새로 사는 것만 막아요. 이미 상한보다 많이 들고 있는 종목은 더 살 수 없을 뿐, 변동성 때문에 팔리지는 않아요.
-- constraints.hold_winners 가 true 면, 지난번에 원한 비중(previous_decision 의 ai_weight, 없으면 target_weight)보다 목표를 낮추지 않은 종목은 주가가 올라 목표를 넘어도 코드가 팔지 않고 그대로 둬요 (종목당 최대 비중까지). 오른 종목을 줄이고 싶으면 지난번보다 낮은 비중을 적으세요.
+- constraints.hold_winners 가 true 면, 지난번에 원한 비중(previous_decision 의 ai_weight, 없으면 target_weight)보다 목표를 낮추지 않은 종목은 주가가 올라 목표를 넘어도 코드가 팔지 않고 그대로 둬요 (종목당 최대 비중까지. 계좌 현금이 남은 예산보다 적을 때는 <portfolio> 의 설명을 따라요). 오른 종목을 줄이고 싶으면 지난번보다 낮은 비중을 적으세요. 지난번에 낮춘 만큼이 주문 실패 등으로 아직 팔리지 않은 종목은, 같은 비중을 다시 적어도 코드가 그 비중까지 다시 팔아요 (차이가 작으면 주문하지 않아요). 그런 종목은 <portfolio> 에 따로 적어 줘요.
 
 장기 가격 맥락 (long_term: 수정주가 일봉 최대 약 30년으로 코드가 계산한 값)
 - since 와 years 는 자료가 시작된 날과 기간이에요. 상장한 지 1년이 안 된 종목은 long_term 이 없어요.
@@ -728,6 +736,9 @@ export function buildDataMessage(input: AnalystInput): string {
   const marketNews = input.marketNews ?? [];
   const research = input.research;
   const previous = input.previous;
+  const unfinished = input.unfinishedCuts ?? [];
+  // 계좌 현금이 남은 예산보다 얼마나 적은지 (0 이하면 모자라지 않음)
+  const cashShortfall = Math.max(0, p.budget - p.netInvested) - p.cash;
 
   return [
     `<context>`,
@@ -738,6 +749,30 @@ export function buildDataMessage(input: AnalystInput): string {
     ``,
     `<portfolio>`,
     `운용 금액(sleeve_equity) = 봇이 산 종목의 평가액 + 봇이 쓸 수 있는 현금(cash). weight 는 운용 금액 대비 비율이에요.`,
+    ...(cashShortfall > 0.005
+      ? [
+          [
+            `계좌의 현금이 남은 예산(budget - net_invested)보다 ${round(cashShortfall, 2)}${unit} 적어서, 운용 금액이 그만큼 작게 잡혀 있어요.`,
+            // 보유 종목이 없으면 커 보일 비중도 없다
+            ...(p.positions.length === 0
+              ? []
+              : [
+                  `계좌 현금이 줄면 주가가 그대로여도 보유 종목의 weight 가 커져요.`,
+                  // 오른 종목 덜 팔기는 지난 판단이 있어야 비교할 수 있다
+                  c.holdWinners && previous
+                    ? `previous_decision 에 있는 종목 중 목표를 지난번보다 낮추지 않은 것은${
+                        unfinished.length > 0 ? " (아래에 적은 아직 덜 팔린 종목은 빼고)" : ""
+                      } 코드가 그 이유로 팔지 않으니, weight 가 커 보인다는 것만으로 목표 비중을 낮추지 마세요. 이때는 종목당 최대 비중도 더 사는 것만 막아요 (예산만큼 현금이 있었다고 쳐도 넘는 만큼은 코드가 팔아요). 목표를 지난번보다 낮추면 코드는 지금의 작은 운용 금액 기준으로 그 비중까지 팔아요.`
+                    : `weight 가 커진 것이 주가 때문인지 계좌 현금 때문인지 가려서 판단하세요. 코드는 지금의 작은 운용 금액을 기준으로 목표 비중에 맞추니, 보유 종목의 목표를 지금 weight 보다 낮게 적으면 그만큼 팔려요. 이때 종목당 최대 비중은 더 사는 것만 막아요 (예산만큼 현금이 있었다고 쳐도 넘는 만큼은 코드가 팔아요). 계좌 현금 때문에 커진 것이라 팔고 싶지 않으면 지금 weight 를 그대로 적으세요. 최대 비중을 넘겨 적어도 코드가 더 사지는 않아요.`,
+                ]),
+          ].join(" "),
+        ]
+      : []),
+    ...unfinished.map((u) =>
+      c.holdWinners && u.baseline !== null
+        ? `${u.symbol} 은(는) 지난 판단에서 비중을 낮춰 팔기로 한 주식이 (주문 실패 등으로) 아직 다 팔리지 않았어요. 낮추기 전 비중 ${round(u.baseline, 4)} 보다 낮게 적으면, 지난번과 같은 비중이어도 코드가 지금 운용 금액 기준으로 그 비중까지 다시 팔아요. 팔지 않으려면 ${round(u.baseline, 4)} 이상을 적으세요.`
+        : `${u.symbol} 은(는) 지난 판단에서 비중을 낮춰 팔기로 한 주식이 (주문 실패 등으로) 아직 다 팔리지 않았어요. 지금 weight 보다 낮은 비중을 적으면 코드가 지금 운용 금액 기준으로 그 비중까지 다시 팔아요.`,
+    ),
     JSON.stringify(portfolio),
     `</portfolio>`,
     ``,

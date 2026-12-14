@@ -10,7 +10,7 @@ import type { MacroSeries, MacroSnapshot } from "./data/macro";
 import type { VolatilityStructure } from "./data/positioning";
 import type { ExecResult, ExecuteOutcome } from "./engine/executor";
 import type { MultipleRange } from "./engine/fundamentals";
-import type { Targets } from "./engine/guardrails";
+import { firstBySymbol, type Targets } from "./engine/guardrails";
 import type { Plan, PlannedOrder } from "./engine/rebalance";
 import { scenarioValue } from "./engine/scenarios";
 import type { MarketRegime } from "./engine/regime";
@@ -174,7 +174,8 @@ export function renderReport(r: ReportInput): string {
   }
 
   if (r.targets) {
-    const decided = new Map((r.analysis?.decision.positions ?? []).map((p) => [p.symbol.trim().toUpperCase(), p]));
+    // 같은 종목이 두 번 나오면 안전장치처럼 처음 값을 보여 준다
+    const decided = firstBySymbol(r.analysis?.decision.positions ?? []);
     const debate = r.analysis?.debate;
     const side = (d: Decision | null | undefined) =>
       new Map((d?.positions ?? []).map((p) => [p.symbol.trim().toUpperCase(), p]));

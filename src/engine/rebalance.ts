@@ -33,6 +33,8 @@ export interface Plan {
   sleeveEquity: number;
   orders: PlannedOrder[];
   skipped: { symbol: string; reason: string }[];
+  /** 이번 계획이 팔기로 한 매도 전부 (주문 수 제한으로 다음 회차에 미룬 것도 포함). 다음 판단 때 다 팔렸는지 확인하는 데 쓴다 */
+  wantedSells: PlannedOrder[];
 }
 
 /** 목표 비중과 현재 보유를 비교해 주문 목록을 만든다. (네트워크 호출 없는 순수 계산) */
@@ -167,5 +169,5 @@ export function planOrders(input: PlanInput): Plan {
     }
   }
 
-  return { sleeveEquity: equity, orders: [...keptSells, ...buys], skipped };
+  return { sleeveEquity: equity, orders: [...keptSells, ...buys], skipped, wantedSells: sells };
 }
