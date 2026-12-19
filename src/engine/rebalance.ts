@@ -14,6 +14,11 @@ export interface PlanInput {
   minTradeAmount: number;
   maxOrdersPerRun: number;
   rebalanceThreshold: number;
+  /**
+   * 도전 몫 종목. 아직 하나도 없을 때(처음 담을 때)는 리밸런싱 문턱 대신 최소 주문 금액만 넘으면 산다.
+   * 도전 몫은 일부러 작게 잡는 비중이라, 문턱(운용 금액의 몇 %)에 걸려 아예 안 사지는 일을 막는다.
+   */
+  smallEntry?: Set<string>;
 }
 
 export interface PlannedOrder {
@@ -93,7 +98,7 @@ export function planOrders(input: PlanInput): Plan {
         fullExit: sellQty >= qty,
         reason: why,
       });
-    } else if (diff >= threshold) {
+    } else if (diff >= (qty === 0 && input.smallEntry?.has(symbol) ? Math.max(input.minTradeAmount, market === "US" ? 1 : 0) : threshold)) {
       if (input.buyBlocked.has(symbol)) {
         skipped.push({ symbol, reason: "매수 제한 종목(투자경고·거래정지 등)이라 사지 않아요" });
         continue;

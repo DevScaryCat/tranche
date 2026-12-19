@@ -443,6 +443,12 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
     if (universe.has(symbol) && cut && cutUnfinished(cut, heldQuantity.get(symbol) ?? 0)) unfinishedCuts.set(symbol, cut);
   }
 
+  // 도전 몫 (둘 다 0 보다 커야 켜진다)
+  const challengeLimits =
+    strategy.challengeMaxWeightPerStock > 0 && strategy.challengeMaxTotalWeight > 0
+      ? { maxPerStock: strategy.challengeMaxWeightPerStock, maxTotal: strategy.challengeMaxTotalWeight }
+      : undefined;
+
   // 12. AI 판단
   let analysis: AnalystResult;
   try {
@@ -464,6 +470,7 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
         maxBuyStep,
         sellOnVolatilityCap: strategy.sellOnVolatilityCap,
         holdWinners: strategy.holdWinners,
+        ...(challengeLimits ? { challenge: challengeLimits } : {}),
       },
       dossiers,
       previous: mode.lastDecision ?? null,
@@ -533,6 +540,7 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
       maxBuyStep,
       weightInflation,
       ...(strategy.holdWinners && previousTargets.size > 0 ? { holdWinners: { previousTargets } } : {}),
+      ...(challengeLimits ? { challenge: challengeLimits } : {}),
     },
   );
   const plan = planOrders({
@@ -546,6 +554,7 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
     minTradeAmount: strategy.minTradeAmount,
     maxOrdersPerRun: strategy.maxOrdersPerRun,
     rebalanceThreshold: strategy.rebalanceThreshold,
+    ...(targets.challenge?.size ? { smallEntry: targets.challenge } : {}),
   });
   log(`주문 계획 ${plan.orders.length}건${opts.live ? "" : " (실전 스위치가 꺼져 있어 내지 않아요)"}`);
   const execution = await executePlan(broker, ledger, plan.orders, {
@@ -606,6 +615,7 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
         ...(p && (targets.kept.has(symbol) || Math.abs(p.target_weight - w) > 0.005) ? { ai_weight: roundTo(p.target_weight, 4) } : {}),
         // AI 가 빠뜨린 종목은 판단이 없었으니 비교 기준을 그대로 넘긴다.
         ...(!p && previousTargets.has(symbol) ? { ai_weight: previousTargets.get(symbol)! } : {}),
+        ...(targets.challenge?.has(symbol) ? { challenge: true } : {}),
         ...(p?.sell_triggers?.length ? { sell_triggers: p.sell_triggers } : {}),
         ...(p?.watch?.length ? { watch: p.watch } : {}),
       };

@@ -196,9 +196,13 @@ export function renderReport(r: ReportInput): string {
     for (const [symbol, target] of r.targets.weights) {
       const p = decided.get(symbol);
       const sides = debate ? ` ${w(bull.get(symbol))} | ${w(bear.get(symbol))} |` : "";
+      const tag = r.targets.challenge?.has(symbol) ? " (도전 몫)" : "";
       push(
-        `| ${cell(label(symbol))} | ${pct(current.get(symbol)?.weight ?? 0)} | ${pct(target)} | ${w(p)} |${sides} ${p ? (CONVICTION[p.conviction] ?? p.conviction) : "-"} |`,
+        `| ${cell(label(symbol))}${tag} | ${pct(current.get(symbol)?.weight ?? 0)} | ${pct(target)} | ${w(p)} |${sides} ${p ? (CONVICTION[p.conviction] ?? p.conviction) : "-"} |`,
       );
+    }
+    if (r.targets.challenge?.size) {
+      push("", "_도전 몫: 근거가 엇갈려도 성장 여지가 커서 작게 먼저 담은 비중이에요. 코드가 종목당·합계 한도까지만 사요._");
     }
     const cashSides = debate
       ? ` ${debate.bull ? pct(debate.bull.cash_weight) : "-"} | ${debate.bear ? pct(debate.bear.cash_weight) : "-"} |`
@@ -379,7 +383,10 @@ export function telegramSummary(r: ReportInput, opts: { title: string; haltReaso
       .map((symbol) => ({ symbol, from: current.get(symbol) ?? 0, to: r.targets!.weights.get(symbol) ?? current.get(symbol) ?? 0 }))
       .filter((x) => x.from >= 0.005 || x.to >= 0.005)
       .sort((a, b) => b.to - a.to || b.from - a.from)
-      .map((x) => escapeHtml(w(x.from) === w(x.to) ? `${x.symbol} ${w(x.to)}` : `${x.symbol} ${w(x.from)} → ${w(x.to)}`));
+      .map((x) => {
+        const tag = r.targets!.challenge?.has(x.symbol) ? " (도전)" : "";
+        return escapeHtml(w(x.from) === w(x.to) ? `${x.symbol} ${w(x.to)}${tag}` : `${x.symbol} ${w(x.from)} → ${w(x.to)}${tag}`);
+      });
     out.push(row("비중", [...weights, `현금 ${w(r.targets.cashWeight)}`].join(" · ")));
   }
   out.push(row("계좌", `${money(r.performanceEquity)} (예산 대비 ${signedPct(r.performanceEquity / r.strategy.budget - 1)})`));

@@ -82,6 +82,13 @@ export const StrategySchema = z
      * 더 내려갔을 때 살 현금이 남는다. 1 이면 국면과 상관없이 같다.
      */
     bearMarketBuyStepFactor: z.number().gt(0).max(1).default(0.5),
+    /**
+     * 도전 몫: 성장 여지가 크지만 근거가 엇갈리는 종목에도 AI 가 작은 첫 비중을 넣을 수 있게 한다 (계좌 주인이 원한 약간의 과감함).
+     * AI 가 도전 몫으로 표시한 종목은 종목당 challengeMaxWeightPerStock, 모두 합쳐 challengeMaxTotalWeight 까지만 산다.
+     * 이미 그보다 많이 가진 것을 팔지는 않는다. 둘 다 0 이면 끈다.
+     */
+    challengeMaxWeightPerStock: z.number().min(0).max(1).default(0),
+    challengeMaxTotalWeight: z.number().min(0).max(1).default(0),
     /** 종목별 투자자 메모. AI 에게 '계좌 주인의 생각'으로 전한다. */
     investorNotes: z.record(SymbolSchema, z.string().trim().min(1).max(500)).default({}),
     /** 계좌 주인의 투자 원칙 (종목과 상관없는 생각). AI 에게 '계좌 주인의 원칙'으로 전한다. */
@@ -142,6 +149,11 @@ export const StrategySchema = z
   .superRefine((s, ctx) => {
     if (new Set(s.universe).size !== s.universe.length) {
       ctx.addIssue({ code: "custom", path: ["universe"], message: "후보 종목에 중복이 있어요" });
+    }
+    if ((s.challengeMaxWeightPerStock > 0) !== (s.challengeMaxTotalWeight > 0)) {
+      ctx.addIssue({ code: "custom", path: ["challengeMaxTotalWeight"], message: "도전 몫은 종목당 한도와 합계 한도를 둘 다 정하거나 둘 다 0 으로 두세요" });
+    } else if (s.challengeMaxTotalWeight < s.challengeMaxWeightPerStock) {
+      ctx.addIssue({ code: "custom", path: ["challengeMaxTotalWeight"], message: "도전 몫 합계 한도가 종목당 한도보다 작을 수 없어요" });
     }
     if (s.maxOrderAmount > s.budget) {
       ctx.addIssue({ code: "custom", path: ["maxOrderAmount"], message: "1회 주문 한도가 전체 예산보다 클 수 없어요" });

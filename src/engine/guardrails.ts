@@ -12,6 +12,8 @@ export interface Targets {
    * 이 종목에 매도가 나오면 AI 가 비중을 낮춰서가 아니라 상한이나 최소 현금 때문이다.
    */
   kept: Set<string>;
+  /** AI 가 도전 몫으로 표시했고 비중이 남은 종목 (도전 몫을 켰을 때만) */
+  challenge?: Set<string>;
 }
 
 export interface DecisionLimits {
@@ -42,6 +44,12 @@ export interface DecisionLimits {
    * 더 사는 것은 지금 비중 기준 그대로 막고, AI 가 스스로 낮춘 비중은 그대로 따른다.
    */
   weightInflation?: number;
+  /**
+   * 도전 몫 (config 의 challengeMaxWeightPerStock·challengeMaxTotalWeight). 둘 다 0 보다 커야 켜진다.
+   * AI 가 challenge 로 표시한 종목은 종목당 maxPerStock, 모두 합쳐 maxTotal 까지만 산다.
+   * 이미 그보다 많이 가진 것은 팔지 않고 더 사지만 않는다.
+   */
+  challenge?: { maxPerStock: number; maxTotal: number };
 }
 
 /**
@@ -83,6 +91,7 @@ export function buyStepWithOrderFloor(
  * - AI 가 빠뜨린 후보는 '판단 없음'으로 보고 지금 비중을 유지한다 (실수로 파는 일 방지)
  * - 계좌 현금이 남은 예산보다 적으면(weightInflation > 1) 그 때문에 커 보이는 비중은 팔지 않는다:
  *   상한과 최소 현금을 '예산만큼 현금이 있었다면'의 비중으로 따져서 그 기준으로도 넘는 만큼만 팔고, 더 사는 것은 지금 비중 기준으로 막는다
+ * - 도전 몫(limits.challenge)을 켰으면, AI 가 도전 몫으로 표시한 종목은 종목당·합계 한도까지만 산다 (가진 것은 팔지 않는다)
  */
 export function normalizeDecision(
   decision: Decision,
@@ -94,6 +103,9 @@ export function normalizeDecision(
   const weights = new Map<string, number>();
   const notes: string[] = [];
   const kept = new Set<string>();
+  const challenge = new Set<string>();
+  const chal =
+    limits.challenge && limits.challenge.maxPerStock > 0 && limits.challenge.maxTotal > 0 ? limits.challenge : null;
   const hard = limits.maxWeightPerStock;
   const step = limits.maxBuyStep !== undefined && limits.maxBuyStep < 1 ? limits.maxBuyStep : null;
   const shortOfCash =
@@ -152,6 +164,20 @@ export function normalizeDecision(
       notes.push(`${symbol} 비중 ${roundTo(w, 3)} 을 ${cap.label} 로 줄였어요`);
       w = cap.max;
     }
+    // 도전 몫: 종목당 한도까지만 산다. 이미 그보다 많이 가졌으면(본 비중으로 샀다가 바꿨거나 올라서) 팔지 않고 더 사지만 않는다.
+    if (chal && p.challenge === true && w > 0) {
+      const held = Math.min(currentOf(symbol), cap.max);
+      const limit = Math.max(chal.maxPerStock, held);
+      if (w > limit + 1e-9) {
+        notes.push(
+          held > chal.maxPerStock + 1e-9
+            ? `${symbol} 은(는) 도전 몫이라 지금 비중 ${roundTo(held, 3)} 보다 더 사지 않아요 (도전 몫은 종목당 최대 ${roundTo(chal.maxPerStock, 3)})`
+            : `${symbol} 은(는) 도전 몫이라 ${roundTo(w, 3)} 대신 ${roundTo(limit, 3)} 까지만 담아요 (도전 몫은 종목당 최대 ${roundTo(chal.maxPerStock, 3)})`,
+        );
+        w = limit;
+      }
+      challenge.add(symbol);
+    }
     if (step !== null && w > currentOf(symbol) + step + 1e-9) {
       const limited = currentOf(symbol) + step;
       notes.push(
@@ -186,6 +212,30 @@ export function normalizeDecision(
       weights.set(symbol, keep);
       kept.add(symbol);
       notes.push(`AI 가 ${symbol} 을(를) 빠뜨려서 지금 비중(${roundTo(keep, 3)})을 유지해요`);
+    }
+  }
+
+  // 도전 몫 합계 한도: 넘으면 새로 담는 만큼만 비율대로 줄인다 (가진 만큼은 그대로 둔다).
+  if (chal && challenge.size > 0) {
+    let sum = 0;
+    let held = 0;
+    for (const s of challenge) {
+      const w = weights.get(s) ?? 0;
+      sum += w;
+      held += Math.min(w, currentOf(s));
+    }
+    if (sum > chal.maxTotal + 1e-9) {
+      const extra = sum - held;
+      const factor = extra > 1e-12 ? Math.max(0, Math.min(1, (chal.maxTotal - held) / extra)) : 1;
+      if (factor < 1) {
+        for (const s of challenge) {
+          const w = weights.get(s) ?? 0;
+          const h = Math.min(w, currentOf(s));
+          weights.set(s, h + (w - h) * factor);
+        }
+        const over = `도전 몫 합(${roundTo(sum, 3)})이 한도(${roundTo(chal.maxTotal, 3)})를 넘어서`;
+        notes.push(factor > 0 ? `${over} 새로 담는 만큼을 비율대로 줄였어요` : `${over} 도전 몫은 가진 만큼만 두고 더 사지 않아요`);
+      }
     }
   }
 
@@ -239,5 +289,6 @@ export function normalizeDecision(
   }
 
   const invested = [...weights.values()].reduce((a, b) => a + b, 0);
-  return { weights, cashWeight: roundTo(1 - invested, 6), notes, kept };
+  for (const s of challenge) if (!((weights.get(s) ?? 0) > 1e-9)) challenge.delete(s);
+  return { weights, cashWeight: roundTo(1 - invested, 6), notes, kept, ...(chal ? { challenge } : {}) };
 }

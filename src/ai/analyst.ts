@@ -20,6 +20,9 @@ export const DecisionSchema = z.object({
         symbol: z.string().describe("후보 종목 심볼 그대로"),
         target_weight: z.number().describe("운용 금액 대비 목표 비중 (0~1)"),
         conviction: z.enum(["low", "medium", "high"]),
+        challenge: z
+          .boolean()
+          .describe("도전 몫(근거가 엇갈려도 성장 여지가 커서 작게 먼저 넣는 비중)이면 true. constraints.challenge 가 없으면 항상 false"),
         thesis: z.string().describe("이 비중으로 정한 이유 (한국어)"),
         risks: z.string().describe("주의해서 볼 위험 (한국어)"),
         evidence: z.array(z.string()).describe("판단 근거가 된, 제공된 자료 속 사실들"),
@@ -81,6 +84,8 @@ export interface PreviousDecision {
      * AI 가 빠뜨린 종목에는 이번에 원한 값이 아니라 지난 비교 기준을 그대로 넘긴다.
      */
     ai_weight?: number;
+    /** 도전 몫으로 담았던 종목 */
+    challenge?: boolean;
     /** 그때 스스로 정한 '비중을 줄일 조건'과 '다음에 확인할 것' */
     sell_triggers?: string[];
     watch?: string[];
@@ -104,6 +109,8 @@ export interface AnalystInput {
     sellOnVolatilityCap?: boolean;
     /** true 면 지난번보다 목표 비중을 낮추지 않은 종목은 올라서 목표를 넘어도 팔지 않는다 */
     holdWinners?: boolean;
+    /** 도전 몫: 종목당·합계 최대 비중 (없으면 끔) */
+    challenge?: { maxPerStock: number; maxTotal: number };
   };
   dossiers: Dossier[];
   previous: PreviousDecision | null;
@@ -255,9 +262,16 @@ export const SYSTEM_PROMPT = `당신은 한 개인 투자자의 소액 주식 �
 시장 국면 (market_regime: 코드가 매긴 상승장·조정장·하락장)
 - 20년치를 넓게 검증한 연구에서 AI 투자 전략은 두 곳에서 졌어요. 상승장에서는 지나치게 보수적이라 상승을 놓쳤고, 하락장에서는 위험 관리가 약해 크게 잃었어요. 국면은 이 두 실수를 피하라고 주는 자료예요.
 - 상승장: 가장 흔한 실수는 근거가 있는데도 현금을 쥐고 기다리는 거예요. 근거가 있는 종목은 나눠 사기 첫 단계를 미루지 마세요. 현금 비중을 높게 두려면 그 이유를 summary 에 분명히 적으세요.
-- 조정장: 시장 전체가 함께 빠진 것이라면(peers, market_context) 좋은 회사를 나눠 사기 시작할 수 있는 때예요. 다만 한 번에 크게 늘리지는 마세요.
+- 조정장: 시장 전체가 함께 빠진 것이라면(peers, market_context) 좋은 회사를 나눠 사기 시작할 수 있는 때예요. 다만 한 번에 크게 늘리지는 마세요. 현금을 절반 넘게 두려면 그 이유를 summary 에 분명히 적으세요.
 - 하락장: 위험 관리가 먼저예요. 새로 사거나 더 사는 건 재무 체력(순현금, 이자보상배율, 현금흐름)이 튼튼하고 떨어진 이유가 구조적이지 않은 회사로 좁히고, 더 내려갈 때 살 현금을 남기세요. 변동성이 큰 종목은 비중을 줄이는 것도 따지세요. 코드도 하락장에서는 나눠 사기 폭을 줄여요(market_regime 의 code_adjustment). 계좌 주인의 '폭락 때 나눠 사기' 원칙은 이렇게 체력이 확인된 회사에 따르세요.
 - 국면은 단순한 규칙으로 매긴 참고 분류예요. 개별 종목의 근거가 국면보다 우선해요.
+
+도전 몫 (constraints.challenge 가 있을 때만)
+- 계좌 주인은 근거가 완벽해질 때까지 기다리기만 하는 것보다 약간의 과감함을 원해요. 성장 여지가 크지만 근거가 엇갈려서 0 으로 둘 종목에도 작은 첫 비중을 '도전 몫'으로 넣을 수 있어요. 그런 종목은 challenge 를 true 로 적으세요.
+- 도전 몫은 종목당 constraints.challenge.max_per_stock, 모두 합쳐 constraints.challenge.max_total 까지예요. 넘게 적으면 코드가 그 위로는 사지 않아요. 이미 그보다 많이 가진 종목은 팔지 않고 더 사지만 않아요.
+- 틀려도 작게 잃는 자리예요. 강세 시나리오가 크게 열려 있고, 선행 신호 중 좋은 쪽을 가리키는 것이 하나라도 있을 때 쓰세요. 사업이 구조적으로 나빠지는 게 확인됐거나(아래 '크게 떨어진 종목을 볼 때'의 (3)), 버틸 재무 체력이 없거나, flags 에 주의 사항이 있으면 쓰지 마세요.
+- 도전 몫도 thesis, risks, sell_triggers, watch 를 똑같이 적으세요. 다음 판단에서 신호가 이어지거나 실적으로 확인되면 본 비중으로 올리고(challenge false), sell_triggers 가 확인되면 0 으로 줄이세요.
+- 도전 몫을 하나도 쓰지 않았다면, 쓸 만한 종목이 왜 없었는지 summary 에 한 문장으로 적으세요.
 
 크게 떨어진 종목을 볼 때
 - 많이 떨어졌다는 사실이나 주가가 몇 년 전 수준이라는 사실(long_term 의 priceFirstReached)만으로는 싸다는 근거가 되지 않아요. 그동안 주식 수가 늘었는지, 이익 체력이 줄었는지, 부채가 늘었는지에 따라 같은 주가라도 회사 가치는 전혀 달라요. 주가가 아니라 기업 가치와 이익 체력으로 비교하세요.
@@ -608,6 +622,7 @@ export function buildDataMessage(input: AnalystInput): string {
     max_buy_step: c.maxBuyStep !== undefined && c.maxBuyStep < 1 ? c.maxBuyStep : undefined,
     sell_on_volatility_cap: c.sellOnVolatilityCap,
     hold_winners: c.holdWinners ? true : undefined,
+    challenge: c.challenge ? { max_per_stock: c.challenge.maxPerStock, max_total: c.challenge.maxTotal } : undefined,
     rebalance_every_days: c.rebalanceEveryDays,
     min_trade_amount: c.minTradeAmount,
     whole_shares_only: input.market === "KR",

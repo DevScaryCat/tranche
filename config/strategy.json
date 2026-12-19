@@ -14,6 +14,8 @@
   "sellOnVolatilityCap": false,
   "holdWinners": true,
   "maxBuyStepPerDecision": 0.15,
+  "challengeMaxWeightPerStock": 0.05,
+  "challengeMaxTotalWeight": 0.15,
   "bearMarketBuyStepFactor": 0.5,
   "minCashWeight": 0.05,
   "rebalanceThreshold": 0.05,

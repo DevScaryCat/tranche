@@ -349,6 +349,7 @@ function standInDecision(symbol: string, targetWeight: number): Decision {
         symbol,
         target_weight: targetWeight,
         conviction: "medium",
+        challenge: false,
         thesis: "",
         risks: "",
         evidence: [],

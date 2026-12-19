@@ -309,6 +309,7 @@ export function decision(weights: [string, number][], cash?: number): Decision {
       symbol,
       target_weight: w,
       conviction: "medium",
+      challenge: false,
       thesis: `${symbol} 는 실적이 안정적이에요 | 테스트`,
       risks: "경기 둔화",
       evidence: ["매출이 늘었어요"],

@@ -542,6 +542,36 @@ describe("미국 주식", () => {
     expect(state.live?.pendingCuts?.AAPL).toMatchObject({ from: bought, baseline: 0.4 });
   });
 
+  it("도전 몫으로 표시한 종목은 한도만큼 작게 처음부터 사고, 리포트·텔레그램·기록에 도전 몫이라고 남긴다", async () => {
+    const t = await setup({ withUsData: false });
+    const strategy = testStrategy({
+      market: "US",
+      budget: 100,
+      universe: ["AAPL", "VOO", "MSFT"],
+      maxOrderAmount: 50,
+      minTradeAmount: 1,
+      challengeMaxWeightPerStock: 0.03,
+      challengeMaxTotalWeight: 0.1,
+    });
+    const d = decision([["AAPL", 0.4], ["VOO", 0], ["MSFT", 0.2]]);
+    d.positions[2]!.challenge = true;
+    t.analyst.next = d;
+    const r = await runCycle(strategy, t.deps, { live: true });
+    expect(r.status).toBe("DONE");
+    // AI 에게 한도를 알린다
+    expect(t.analyst.inputs.at(-1)!.constraints.challenge).toEqual({ maxPerStock: 0.03, maxTotal: 0.1 });
+    // MSFT 는 20% 가 아니라 3%($3) 만 산다. 리밸런싱 문턱(5% = $5)보다 작아도 처음 담는 도전 몫이라 주문이 나간다
+    const buys = t.broker.orders.map((o) => [o.symbol, "orderAmount" in o ? o.orderAmount : o.quantity]);
+    expect(buys).toEqual([["AAPL", "40.00"], ["MSFT", "3.00"]]);
+    const report = await readFile(r.reportPath!, "utf8");
+    expect(report).toContain("(도전 몫) | 0.0% | 3.0% | 20.0% |");
+    expect(report).toContain("MSFT 은(는) 도전 몫이라 0.2 대신 0.03 까지만 담아요 (도전 몫은 종목당 최대 0.03)");
+    expect(t.notices.at(-1)!.html).toContain("MSFT 0% → 3% (도전)");
+    const saved = (await loadState(t.paths.state)).live!.lastDecision!.positions.find((p) => p.symbol === "MSFT")!;
+    expect(saved).toMatchObject({ target_weight: 0.03, ai_weight: 0.2, challenge: true });
+    expect((await loadState(t.paths.state)).live!.lastDecision!.positions.find((p) => p.symbol === "AAPL")!.challenge).toBeUndefined();
+  });
+
   it("텔레그램에는 아이콘 없이 한 줄 정리와 주문·비중·계좌·시장만 보낸다", async () => {
     const t = await setup({ withUsData: false });
     t.analyst.next = { ...decision([["AAPL", 0.4], ["VOO", 0.4]]), summary: "애플과 S&P500 에 40%씩 넣어요. 실적이 안정적이에요." };
