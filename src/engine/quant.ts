@@ -1,4 +1,5 @@
 import type { Benchmark } from "../data/dossier";
+import type { BetaEstimate } from "./beta";
 import type { PriceStats } from "../data/indicators";
 import { pct, roundTo } from "../util";
 
@@ -26,6 +27,8 @@ export interface QuantSignals {
   /** 변동성으로 정한 이 종목의 최대 비중 */
   maxWeight: number;
   maxWeightReason: string;
+  /** 기준 지수 대비 베타 (run 에서 기준 지수 일봉을 받은 뒤 채운다). 모르면 null */
+  beta?: BetaEstimate | null;
 }
 
 export interface RiskLimits {

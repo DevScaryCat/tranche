@@ -1,4 +1,5 @@
 import type { Strategy } from "../config";
+import type { DailyClose } from "../engine/beta";
 import { computeFundamentals, type FundamentalSignals } from "../engine/fundamentals";
 import type { QuantSignals } from "../engine/quant";
 import type { Broker, Candle, StockInfo, StockWarning } from "../toss/types";
@@ -61,6 +62,8 @@ export interface Dossier {
   quant?: QuantSignals | null;
   /** 계좌 주인이 config 에 적은 메모 */
   investorNote?: string | null;
+  /** 기준 지수와 견줘 베타를 계산하려고 남겨 두는 최근 일봉 종가 (오래된 것이 먼저). AI 에게는 넘기지 않는다 */
+  dailyCloses?: DailyClose[];
 }
 
 /** 미국 종목 전용 자료. 영문 뉴스(Finnhub)는 Dossier.news 에 들어간다. */
@@ -118,6 +121,8 @@ export interface Benchmark {
   symbol: string;
   name: string;
   price: PriceStats;
+  /** 종목 베타를 계산하려고 남겨 두는 최근 일봉 종가 (오래된 것이 먼저). AI 에게는 넘기지 않는다 */
+  closes?: DailyClose[];
 }
 
 export interface DossierDeps {
@@ -265,6 +270,7 @@ async function buildOne(
   try {
     recent = await deps.broker.getDailyCandles(symbol, 300);
     d.price = computePriceStats(recent);
+    d.dailyCloses = toDailyCloses(recent);
     if (!d.price) d.dataIssues.push("일봉 데이터가 부족해요");
   } catch (err) {
     d.dataIssues.push(`일봉 조회 실패: ${errorMessage(err)}`);
@@ -362,8 +368,21 @@ function safely<T>(label: string, issues: string[], fn: () => T): T | undefined 
   }
 }
 
-/** 날짜별 종가 (오래된 날짜가 먼저) */
-type DailyClose = { date: string; close: number };
+/**
+ * 최신 봉이 먼저 오는 일봉을 날짜별 종가(오래된 날짜가 먼저)로 바꾼다. 베타 계산용이라, 이상한 봉은 조용히 빼고 절대 예외를 내지 않는다
+ * (여기서 예외가 나면 같은 일봉으로 만든 가격 지표·기준 종목까지 잃는다).
+ */
+function toDailyCloses(candlesNewestFirst: Candle[]): DailyClose[] | undefined {
+  try {
+    return candlesNewestFirst
+      .filter((c) => c && typeof c.timestamp === "string" && c.timestamp.length >= 10)
+      .map((c) => ({ date: c.timestamp.slice(0, 10), close: num(c.closePrice) }))
+      .filter((c) => Number.isFinite(c.close) && c.close > 0)
+      .reverse();
+  } catch {
+    return undefined;
+  }
+}
 
 /** 경쟁사들의 최근 수익률. 증권사에 없는 종목이나 시세를 못 받은 종목은 조용히 뺀다. */
 async function peerPerformance(symbols: string[], deps: DossierDeps): Promise<PeerPerformance[]> {
@@ -520,8 +539,9 @@ export async function buildBenchmarks(broker: Broker, symbols: string[], notes: 
   const out: Benchmark[] = [];
   for (const symbol of symbols) {
     try {
-      const price = computePriceStats(await broker.getDailyCandles(symbol, 300));
-      if (price) out.push({ symbol, name: names.get(symbol) ?? symbol, price });
+      const candles = await broker.getDailyCandles(symbol, 300);
+      const price = computePriceStats(candles);
+      if (price) out.push({ symbol, name: names.get(symbol) ?? symbol, price, closes: toDailyCloses(candles) });
       else notes.push(`기준 종목 ${symbol} 의 일봉이 부족해요`);
     } catch (err) {
       notes.push(`기준 종목 ${symbol} 시세를 받지 못했어요: ${errorMessage(err)}`);

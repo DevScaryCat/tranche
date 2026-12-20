@@ -68,6 +68,8 @@ export interface PortfolioView {
     weight: number;
     pnlPct: number | null;
   }[];
+  /** 봇 몫 전체의 기준 지수 대비 베타 (현금은 0). 계산하지 못했으면 없음 */
+  beta?: { benchmark: string; value: number; unknown: string[]; unknownWeight: number } | null;
 }
 
 export interface PreviousDecision {
@@ -287,6 +289,7 @@ export const SYSTEM_PROMPT = `당신은 한 개인 투자자의 소액 주식 �
 - excess_return 은 기준 지수(benchmark) 대비 초과 수익률이에요. 양수면 그 기간에 시장보다 강했다는 뜻이에요.
 - risk_adj_momentum_6m 은 6개월 수익률을 연 변동성으로 나눈 값이에요. 같은 수익이면 덜 흔들린 쪽이 커요.
 - volatility 는 변동성 상한에 쓴 연 변동성이고, volatility_window 는 그 계산 기간(60d = 최근 60거래일, 1y = 최근 1년), volatility_days 는 실제로 쓴 거래일 수예요. 상장한 지 얼마 안 된 종목은 지표가 비어 있거나 짧은 기간으로 계산돼서 믿을 만하지 않아요.
+- quant_signals.beta 는 기준 지수(excess_return 의 benchmark)가 1 움직일 때 이 종목이 평균적으로 얼마나 움직였는지예요 (source: daily = 최근 1년 일봉으로 계산, finnhub = 일봉이 짧아 Finnhub 값). <portfolio> 의 beta.value 는 봇 몫 전체(현금은 0)의 값이에요. 1.5 면 기준 지수가 10% 빠질 때 봇 몫이 평균 15%쯤 빠진다는 뜻이에요. unknown_beta 에 있는 종목(비중 합 unknown_beta_weight)은 계산에서 빠져 있어서, 그만큼 실제보다 작게 나온 값이에요. 정해진 한도는 없는 참고 숫자예요. 같은 방향으로 크게 움직이는 종목을 여럿 담을수록 커진다는 점만 알고 판단하세요.
 - 퀀트 지표는 가격만 본 신호라 사업 가치와 다를 수 있어요. 그것만으로 결정하지 말고 재무·밸류에이션·뉴스와 함께 보세요.
 - constraints.max_weight_by_stock 은 변동성이 큰 종목일수록 낮게 잡은 종목별 최대 비중이에요. 넘기면 코드가 줄이고, 줄인 만큼은 현금으로 남아요. constraints.sell_on_volatility_cap 이 false 면 이 상한은 새로 사는 것만 막아요. 이미 상한보다 많이 들고 있는 종목은 더 살 수 없을 뿐, 변동성 때문에 팔리지는 않아요.
 - constraints.hold_winners 가 true 면, 지난번에 원한 비중(previous_decision 의 ai_weight, 없으면 target_weight)보다 목표를 낮추지 않은 종목은 주가가 올라 목표를 넘어도 코드가 팔지 않고 그대로 둬요 (종목당 최대 비중까지. 계좌 현금이 남은 예산보다 적을 때는 <portfolio> 의 설명을 따라요). 오른 종목을 줄이고 싶으면 지난번보다 낮은 비중을 적으세요. 지난번에 낮춘 만큼이 주문 실패 등으로 아직 팔리지 않은 종목은, 같은 비중을 다시 적어도 코드가 그 비중까지 다시 팔아요 (차이가 작으면 주문하지 않아요). 그런 종목은 <portfolio> 에 따로 적어 줘요.
@@ -613,6 +616,16 @@ export function buildDataMessage(input: AnalystInput): string {
       weight: round(x.weight, 4),
       pnl_pct: x.pnlPct === null ? null : round(x.pnlPct, 4),
     })),
+    ...(p.beta
+      ? {
+          beta: compact({
+            benchmark: p.beta.benchmark,
+            value: p.beta.value,
+            unknown_beta: p.beta.unknown.length > 0 ? p.beta.unknown : undefined,
+            unknown_beta_weight: p.beta.unknown.length > 0 ? round(p.beta.unknownWeight, 4) : undefined,
+          }),
+        }
+      : {}),
   };
 
   const constraints = compact({
@@ -655,6 +668,7 @@ export function buildDataMessage(input: AnalystInput): string {
             volatility_window: q.volatilityWindow,
             volatility_days: q.volatilityDays,
             max_weight_by_volatility: q.maxWeight,
+            beta: q.beta ? compact({ value: q.beta.value, source: q.beta.source, days: q.beta.days }) : undefined,
           })
         : undefined,
       investor_flows_shares: d.investorFlows,

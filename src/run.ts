@@ -11,6 +11,8 @@ import { withFresherVix, type FredClient, type MacroSnapshot } from "./data/macr
 import type { NewsItem, NewsProvider } from "./data/news";
 import type { CboeClient, FinraClient, VolatilityStructure } from "./data/positioning";
 import type { SecClient } from "./data/sec";
+import { estimateBeta, portfolioBeta, type BetaEstimate } from "./engine/beta";
+import { crashGate, gateShadow, type GateResult } from "./engine/crash-gate";
 import { executePlan } from "./engine/executor";
 import { buyStepWithOrderFloor, firstBySymbol, normalizeDecision, NOT_LOWERED_TOLERANCE } from "./engine/guardrails";
 import { checkTradingWindow } from "./engine/market-hours";
@@ -18,6 +20,7 @@ import { computeQuantSignals } from "./engine/quant";
 import { planOrders } from "./engine/rebalance";
 import { classifyRegime, regimeBuyStep } from "./engine/regime";
 import { scenarioValue } from "./engine/scenarios";
+import { shadowHeldSymbols, updateShadow, type ShadowView } from "./engine/shadow";
 import { buildTrackRecord } from "./engine/track-record";
 import { findReviewTriggers, markAlertsFired } from "./engine/triggers";
 import type { Notifier } from "./notify";
@@ -329,6 +332,29 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
     d.investorNote = strategy.investorNotes[d.symbol] ?? null;
     caps.set(d.symbol, { max: d.quant.maxWeight, reason: d.quant.maxWeightReason });
   }
+  // 베타 (첫 기준 종목 대비). 일봉이 짧으면 Finnhub 값을 쓴다. 리포트와 AI 에게 참고로만 보여 준다.
+  const benchmark0 = benchmarks[0] ?? null;
+  const betas = new Map<string, BetaEstimate | null>();
+  for (const d of dossiers) {
+    const b = benchmark0 ? estimateBeta(d.dailyCloses, benchmark0.closes, d.us?.metrics?.["beta"]) : null;
+    if (d.quant) d.quant.beta = b;
+    betas.set(d.symbol, b);
+  }
+  const betaNow = benchmark0 ? portfolioBeta(positions.map((p) => [p.symbol, p.weight]), betas) : null;
+  // 칼날 거르기: 시장 몫을 빼고도 크게 빠진 종목에 매긴 결과. 아직 기록만 하고 AI 에게도 넘기지 않는다.
+  const gates: GateResult[] = [];
+  for (const d of dossiers) {
+    const g = crashGate({
+      symbol: d.symbol,
+      price: d.price,
+      benchmark: benchmark0?.price,
+      beta: betas.get(d.symbol),
+      estimates: d.us?.estimates,
+      fundamentals: d.us?.fundamentals,
+      lastPrice: d.lastPrice,
+    });
+    if (g) gates.push(g);
+  }
 
   // 거시 지표·변동성 구조·시장 뉴스 (미국만). 하나가 실패해도 나머지로 계속한다.
   let macro: MacroSnapshot | null = null;
@@ -391,6 +417,9 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
     budget: strategy.budget,
     netInvested,
     positions,
+    ...(betaNow && benchmark0
+      ? { beta: { benchmark: benchmark0.symbol, value: betaNow.value, unknown: betaNow.unknown, unknownWeight: betaNow.unknownWeight } }
+      : {}),
   };
   const baseReport: ReportInput = {
     now,
@@ -572,6 +601,72 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
   // 14. 기록·리포트·알림
   // 같은 종목이 두 번 나오면 안전장치처럼 처음 값을 쓴다
   const decided = firstBySymbol(analysis.decision.positions);
+  // 칼날 거르기를 실제로 썼다면 이번 판단에서 무엇이 달라졌을지 (기록만)
+  const weightNow = new Map(positions.map((p) => [p.symbol, p.weight]));
+  const gateShadows = gates.map((g) =>
+    gateShadow(g, weightNow.get(g.symbol) ?? 0, targets.weights.get(g.symbol) ?? weightNow.get(g.symbol) ?? 0, maxBuyStep),
+  );
+  const betaTarget = benchmark0 ? portfolioBeta(targets.weights, betas) : null;
+  // 정직한 성적표: 같은 돈으로 굴리는 가상 계좌들 (매매에는 쓰지 않는다). 실패해도 판단 결과는 그대로 남긴다.
+  let scorecard: ShadowView | null = null;
+  // 주문을 내지 않는 실행에선 봇 쪽이 움직이지 않아 견줄 수 없으니 실전에서만 기록한다
+  if (!opts.live) {
+    // 비교하지 않음
+  } else if (benchmark0 && !allPriced) {
+    notes.push("현재가를 받지 못한 보유 종목이 있어 이번엔 성적표(가상 계좌 비교)를 갱신하지 않았어요");
+  } else if (benchmark0) {
+    try {
+      // 기준 지수 계좌는 처음 정한 종목(보통 SPY)만 따른다. 가상 계좌가 들고 있는데 후보에서 빠진 종목의 현재가도 받는다.
+      const benchSymbol = mode.shadow?.benchmarkSymbol ?? benchmark0.symbol;
+      const extra = [benchSymbol, ...shadowHeldSymbols(mode.shadow)].filter((s) => !prices.has(s));
+      const shadowPrices = new Map(prices);
+      if (extra.length > 0) {
+        try {
+          for (const p of await broker.getPrices([...new Set(extra)])) {
+            if (num(p.lastPrice) > 0) shadowPrices.set(p.symbol, num(p.lastPrice));
+          }
+        } catch {
+          // 못 받은 종목은 가상 계좌가 지난번 가격으로 잰다
+        }
+      }
+      const benchmarkPrice = shadowPrices.get(benchSymbol) ?? benchmarks.find((b) => b.symbol === benchSymbol)?.price.lastClose ?? null;
+      const updated = updateShadow(mode.shadow, {
+        now,
+        botEquity: performanceEquity,
+        budget: strategy.budget,
+        netInvested,
+        botHoldings: new Map([...ledgerHoldings].map(([s, h]) => [s, h.quantity])),
+        // 계좌 달러가 남은 예산보다 적으면 봇은 일부만 굴린다. 가상 계좌도 같은 만큼만 굴리게 비율을 넘긴다
+        // (안전장치의 weightInflation 은 운용 금액이 0 이면 1 로 두지만, 여기선 굴린 것이 없으면 0 이다)
+        investable: performanceEquity > 0 ? Math.min(1, (ledgerValue + botCash) / performanceEquity) : 1,
+        sleeveInvestable: positionsValue + allowance > 0 ? Math.min(1, sleeveEquity / (positionsValue + allowance)) : 1,
+        universe: strategy.universe,
+        prices: shadowPrices,
+        benchmarkSymbol: benchSymbol,
+        benchmarkPrice,
+        botTargets: targets.weights,
+        challenge: targets.challenge ?? new Set(),
+        market,
+        limits: {
+          maxWeightPerStock: strategy.maxWeightPerStock,
+          minCashWeight: strategy.minCashWeight,
+          caps,
+          sellOnVolatilityCap: strategy.sellOnVolatilityCap,
+          maxBuyStep,
+        },
+        holdWinners: strategy.holdWinners,
+        buyBlocked: new Set(dossiers.filter((d) => d.buyBlocked).map((d) => d.symbol)),
+        maxOrderAmount: strategy.maxOrderAmount,
+        minTradeAmount: strategy.minTradeAmount,
+        maxOrdersPerRun: strategy.maxOrdersPerRun,
+        rebalanceThreshold: strategy.rebalanceThreshold,
+      });
+      mode.shadow = updated.state;
+      scorecard = updated.view;
+    } catch (err) {
+      notes.push(`성적표(가상 계좌 비교)를 갱신하지 못했어요: ${errorMessage(err)}`);
+    }
+  }
   // AI 가 비중을 낮춰서 팔기로 한 매도를 적어 둔다 (주문 결과와 상관없이). 다음 판단 때 수량으로 다 팔렸는지 확인한다.
   // AI 가 빠뜨렸거나 지난번보다 낮추지 않은 종목의 매도는 상한이나 최소 현금 때문이라 적지 않는다.
   // 그런 매도는 안 팔렸으면 다음 판단에서 같은 규칙이 다시 판다. 여기에 적으면 그 뒤에 AI 가 실제로 낮춘 비중을 놓치게 된다.
@@ -637,6 +732,18 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
     ...(benchmarkNow ? { benchmark: benchmarkNow } : {}),
     summary: analysis.decision.summary,
     ...(Object.keys(expected3y).length > 0 ? { expected3y } : {}),
+    aiWeights: Object.fromEntries(
+      [...decided].map(([symbol, p]) => [symbol, roundTo(Number.isFinite(p.target_weight) ? p.target_weight : 0, 4)]),
+    ),
+    ...(targets.challenge && targets.challenge.size > 0 ? { challenge: [...targets.challenge].sort() } : {}),
+    ...(betaNow && betaTarget ? { beta: { now: betaNow.value, target: betaTarget.value } } : {}),
+    ...(gateShadows.length > 0
+      ? {
+          gate: Object.fromEntries(
+            gateShadows.map((g) => [g.symbol, { mode: g.mode, m1: g.residual.m1, m3: g.residual.m3, raised: g.raised, wouldBlock: g.wouldBlock }]),
+          ),
+        }
+      : {}),
   });
   if (history.length > MAX_DECISION_HISTORY) history.splice(0, history.length - MAX_DECISION_HISTORY);
   // 반성 메모: 매니저가 지난 교훈을 이어받아 다시 정리한 목록을 남겨서 다음 판단 때 건넨다.
@@ -651,6 +758,11 @@ export async function runCycle(strategy: Strategy, deps: RunDeps, opts: RunOptio
     plan,
     execution,
     aiMonth: { spent: state.aiSpend?.[month] ?? spent, budget: aiBudget },
+    scorecard,
+    gates: gateShadows,
+    ...(betaNow && betaTarget && benchmark0
+      ? { portfolioBeta: { benchmark: benchmark0.symbol, now: betaNow.value, target: betaTarget.value, unknown: betaTarget.unknown } }
+      : {}),
   };
   const reportPath = await writeReport(paths.reportsDir, runId, renderReport(report));
   mode.lastReport = reportPath;

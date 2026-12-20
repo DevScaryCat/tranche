@@ -8,12 +8,14 @@ import type { InsiderTradeTotals } from "./data/finnhub";
 import type { DrawdownEpisode } from "./data/long-history";
 import type { MacroSeries, MacroSnapshot } from "./data/macro";
 import type { VolatilityStructure } from "./data/positioning";
+import type { GateShadow } from "./engine/crash-gate";
 import type { ExecResult, ExecuteOutcome } from "./engine/executor";
 import type { MultipleRange } from "./engine/fundamentals";
 import { firstBySymbol, type Targets } from "./engine/guardrails";
 import type { Plan, PlannedOrder } from "./engine/rebalance";
 import { scenarioValue } from "./engine/scenarios";
 import type { MarketRegime } from "./engine/regime";
+import type { ShadowView } from "./engine/shadow";
 import type { TrackRecord } from "./engine/track-record";
 import { formatMoney, kstDate, kstDateTime, pct } from "./util";
 
@@ -55,6 +57,12 @@ export interface ReportInput {
   regime?: MarketRegime | null;
   /** 국면 때문에 코드가 바꾼 것 */
   regimeNote?: string | null;
+  /** 정직한 성적표: 같은 돈으로 굴린 가상 계좌들과의 누적 수익률 비교 */
+  scorecard?: ShadowView | null;
+  /** 칼날 거르기 기록 (아직 매매에는 쓰지 않는다) */
+  gates?: GateShadow[];
+  /** 봇 몫 전체의 기준 지수 대비 베타: 판단 전 비중 기준과 최종 목표 비중 기준 */
+  portfolioBeta?: { benchmark: string; now: number; target: number; unknown: string[] } | null;
 }
 
 const CONVICTION: Record<string, string> = { low: "낮음", medium: "중간", high: "높음" };
@@ -157,8 +165,8 @@ export function renderReport(r: ReportInput): string {
     push(
       "## 퀀트 지표 (코드 계산)",
       "",
-      `| 종목 | 12-1 모멘텀 | 200일선 대비 | ${bench ?? "기준"} 대비 6개월 | 연 변동성 | 최대 비중 |`,
-      "|---|---:|---:|---:|---:|---:|",
+      `| 종목 | 12-1 모멘텀 | 200일선 대비 | ${bench ?? "기준"} 대비 6개월 | 연 변동성 | 최대 비중 | 베타 |`,
+      "|---|---:|---:|---:|---:|---:|---:|",
     );
     for (const d of quant) {
       const q = d.quant!;
@@ -167,10 +175,18 @@ export function renderReport(r: ReportInput): string {
           ? "모름"
           : `${pct(q.volatility, 0)}${q.volatilityWindow === "1y" ? " (1년)" : q.volatilityDays < 60 ? ` (${q.volatilityDays}일)` : ""}`;
       push(
-        `| ${cell(label(d.symbol))} | ${sig(q.momentum12_1)} | ${sig(q.vsMa200)} | ${sig(q.excessReturn?.m6)} | ${vol} | ${pct(q.maxWeight, 0)} |`,
+        `| ${cell(label(d.symbol))} | ${sig(q.momentum12_1)} | ${sig(q.vsMa200)} | ${sig(q.excessReturn?.m6)} | ${vol} | ${pct(q.maxWeight, 0)} | ${betaCell(q.beta)} |`,
       );
     }
-    push("", "_빈 칸(-)은 상장한 지 얼마 안 돼 계산할 수 없는 값이에요. 최대 비중은 변동성이 클수록 낮아져요._", "");
+    push("", "_빈 칸(-)은 상장한 지 얼마 안 돼 계산할 수 없는 값이에요. 최대 비중은 변동성이 클수록 낮아져요._");
+    const pb = r.portfolioBeta;
+    if (pb) {
+      const unknown = pb.unknown.length > 0 ? ` (베타를 모르는 ${pb.unknown.join(", ")} 은(는) 빼고 계산)` : "";
+      push(
+        `_베타는 ${pb.benchmark} 가 1 움직일 때 평균적으로 움직인 정도예요 (최근 1년 일봉, 일봉이 짧으면 Finnhub 값에 * 표시). 봇 몫 전체(현금은 0): 판단 전 ${pb.now} → 목표 비중 ${pb.target}${unknown}. 1.5 면 ${pb.benchmark} 가 10% 빠질 때 봇 몫이 평균 15%쯤 빠져요._`,
+      );
+    }
+    push("");
   }
 
   if (r.targets) {
@@ -289,6 +305,8 @@ export function renderReport(r: ReportInput): string {
     push("");
   }
 
+  pushScorecard(r, push);
+  pushGates(r, label, push);
   pushTrackRecord(r, push);
   pushResearch(r, label, push);
 
@@ -389,7 +407,20 @@ export function telegramSummary(r: ReportInput, opts: { title: string; haltReaso
       });
     out.push(row("비중", [...weights, `현금 ${w(r.targets.cashWeight)}`].join(" · ")));
   }
-  out.push(row("계좌", `${money(r.performanceEquity)} (예산 대비 ${signedPct(r.performanceEquity / r.strategy.budget - 1)})`));
+  // 베타를 모르는 종목이 있으면 그만큼 작게 나온 값이라 표시해 둔다
+  const beta = r.portfolioBeta ? ` · 베타 ${r.portfolioBeta.target}${r.portfolioBeta.unknown.length > 0 ? " (일부 종목 빠짐)" : ""}` : "";
+  out.push(row("계좌", `${money(r.performanceEquity)} (예산 대비 ${signedPct(r.performanceEquity / r.strategy.budget - 1)})${beta}`));
+  const sc = r.scorecard;
+  if (sc && sc.decisions >= 2) {
+    out.push(
+      row(
+        "성적",
+        escapeHtml(
+          `${kstDate(new Date(sc.since)).slice(5)}부터 봇 ${signedPct(sc.returns.bot)} · 똑같이 나눠 담기 ${signedPct(sc.returns.equalRules)} · ${sc.benchmarkSymbol} ${signedPct(sc.returns.benchmark)} · 도전 몫 효과 ${signedPct(sc.returns.bot - sc.returns.noChallenge)}`,
+        ),
+      ),
+    );
+  }
   const next = opts.haltReason ? "다음 실행 때 다시 판단" : `다음 판단 ${r.strategy.rebalanceEveryDays}일 뒤`;
   out.push(row("시장", r.regime ? `${escapeHtml(r.regime.label)} · ${next}` : next));
 
@@ -698,6 +729,71 @@ function pushEstimates(r: ReportInput, label: (s: string) => string, push: Push)
     "_아직 실적이 나오지 않은 기간의 주당순이익(EPS) 추정 평균이에요. 변화가 +면 추정치가 올라간 거예요 (적자 추정이 줄어든 것도 +). 흑자와 적자가 뒤바뀐 경우엔 변화율을 계산하지 않아요(-)._",
     "",
   );
+}
+
+function betaCell(b: { value: number; source: string } | null | undefined): string {
+  if (!b) return "-";
+  return `${b.value.toFixed(2)}${b.source === "finnhub" ? "*" : ""}`;
+}
+
+const SCORE_ROWS: [keyof ShadowView["returns"], string][] = [
+  ["bot", "봇 (실제)"],
+  ["equalRules", "7종목 똑같이, 봇과 같은 규칙"],
+  ["equalPlain", "7종목 똑같이, 바로 다 담기"],
+  ["benchmark", "기준 지수 그대로 들고 있기"],
+  ["noChallenge", "봇에서 도전 몫만 뺀 계좌"],
+];
+
+/** 정직한 성적표: 같은 돈으로 굴린 가상 계좌들과의 비교 */
+function pushScorecard(r: ReportInput, push: Push): void {
+  const s = r.scorecard;
+  if (!s) return;
+  const n = r.strategy.universe.length;
+  push("## 성적표 (가상 계좌와 비교, 코드 계산)", "");
+  if (s.decisions <= 1) {
+    push(
+      `이번 판단부터 기록을 시작했어요. 봇과 같은 돈으로 '${n}종목 똑같이 나눠 담기'와 '${s.benchmarkSymbol} 그대로 들고 있기' 가상 계좌를 함께 굴려서, 다음 판단부터 수익률을 견줘요.`,
+      "",
+    );
+    return;
+  }
+  push(`| 계좌 (${kstDate(new Date(s.since))}부터, 판단 ${s.decisions}번) | 수익률 |`, "|---|---:|");
+  for (const [k, name] of SCORE_ROWS) {
+    push(`| ${k === "benchmark" ? `${s.benchmarkSymbol} 그대로 들고 있기` : name.replace("7종목", `${n}종목`)} | ${signedPct(s.returns[k])} |`);
+  }
+  const gap = (a: number, b: number) => signedPct(a - b);
+  push(
+    "",
+    `- AI 가 종목과 현금 비중을 고른 효과 (봇 − 같은 규칙): ${gap(s.returns.bot, s.returns.equalRules)}`,
+    `- 나눠 사기·상한의 효과 (같은 규칙 − 바로 다 담기): ${gap(s.returns.equalRules, s.returns.equalPlain)}`,
+    `- ${s.benchmarkSymbol} 대비 (봇 − ${s.benchmarkSymbol}): ${gap(s.returns.bot, s.returns.benchmark)}`,
+    `- 도전 몫의 효과 (봇 − 도전 몫 뺀 계좌): ${gap(s.returns.bot, s.returns.noChallenge)}`,
+    "",
+    "_가상 계좌는 판단할 때의 가격으로만 값을 매기고 수수료·배당은 넣지 않아요. 똑같이 나눠 담는 계좌와 기준 지수 계좌는 현금에서 시작했고, 도전 몫 뺀 계좌는 처음에 봇과 똑같이 들고 시작했어요. 몇 주·몇 달의 차이는 운이 커서, 실력 차이로 보려면 몇 년이 필요해요. 크게 뒤처지는 흐름이 이어지는지 보는 용도예요._",
+    "",
+  );
+}
+
+const GATE_LABEL: Record<string, string> = { normal: "평소대로", half: "절반만", hold: "더 사지 않음" };
+
+/** 칼날 거르기 기록 (아직 매매에는 쓰지 않는다) */
+function pushGates(r: ReportInput, label: (s: string) => string, push: Push): void {
+  const gates = r.gates ?? [];
+  if (gates.length === 0) return;
+  push(
+    "## 칼날 거르기 (기록만, 아직 매매에 쓰지 않아요)",
+    "",
+    "_시장 몫(베타 × 기준 지수 수익률)을 빼고도 1개월이나 3개월에 15% 넘게 빠진 종목이에요. 이익 추정치가 뚜렷하게 깎이는 중이면 '더 사지 않음', 재무 체력이 약하면 '절반만'으로 매겨요. 몇 번 기록해 보고 맞는지 확인한 뒤에 실제로 쓸지 정해요._",
+    "",
+    "| 종목 | 매긴 결과 | 이번에 올린 비중 | 썼다면 막았을 비중 | 이유 |",
+    "|---|:---:|---:|---:|---|",
+  );
+  for (const g of gates) {
+    push(
+      `| ${cell(label(g.symbol))} | ${GATE_LABEL[g.mode] ?? g.mode} | ${g.raised > 0 ? `+${pct(g.raised)}` : "-"} | ${g.wouldBlock > 0 ? pct(g.wouldBlock) : "-"} | ${cell(g.reasons.join(" / "))} |`,
+    );
+  }
+  push("");
 }
 
 /** 지난 판단 복기 */

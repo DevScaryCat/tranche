@@ -1,4 +1,6 @@
 import type { PreviousDecision } from "./ai/analyst";
+import type { GateMode } from "./engine/crash-gate";
+import type { ShadowState } from "./engine/shadow";
 import { TossApiError } from "./toss/client";
 import type { Broker, OrderDetail } from "./toss/types";
 import { errorMessage, kstDate, num, readJson, roundQty, writeJsonAtomic, type Market, type Side } from "./util";
@@ -216,6 +218,17 @@ export interface DecisionRecord {
   summary: string;
   /** AI 가 그때 적은 시나리오의 확률 가중 3년 기대 수익률 (종목별, 0.5 = +50%) */
   expected3y?: Record<string, number>;
+  /** AI 가 적은 비중 그대로 (안전장치를 거치기 전) */
+  aiWeights?: Record<string, number>;
+  /** 이번 판단에서 도전 몫으로 담은 종목 (도전 몫이 보탬이 되는지 나중에 따져 보려고 남긴다) */
+  challenge?: string[];
+  /** 봇 몫 전체의 기준 지수 대비 베타: 판단 전 비중 기준과 최종 목표 비중 기준 */
+  beta?: { now: number; target: number };
+  /**
+   * 칼날 거르기 기록 (아직 매매에는 쓰지 않는다). 시장 몫을 빼고도 크게 빠진 종목만 남긴다.
+   * raised 는 이번에 실제로 올린 비중, wouldBlock 은 칼날 거르기를 썼다면 막았을 비중이다.
+   */
+  gate?: Record<string, { mode: GateMode; m1: number | null; m3: number | null; raised: number; wouldBlock: number }>;
 }
 
 /** 복기용으로 남겨 두는 판단 기록 수 */
@@ -234,6 +247,8 @@ export interface ModeState {
   lessons?: Lessons;
   /** 지난 판단에서 AI 가 비중을 낮춰 팔기로 한 매도 (종목별). 다음 판단 때 다 팔렸는지 수량으로 확인한다 */
   pendingCuts?: Record<string, PendingCut>;
+  /** 정직한 성적표: 봇과 같은 돈으로 굴리는 가상 계좌들 (매매에는 쓰지 않는다) */
+  shadow?: ShadowState;
 }
 
 /**

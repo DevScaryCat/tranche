@@ -333,6 +333,9 @@ describe("지난 판단 복기", () => {
         summary: "테스트용 결정이에요.",
         // (0.25×500 + 0.5×300 + 0.25×100) ÷ 250 − 1 = +20%
         expected3y: { AAPL: 0.2 },
+        aiWeights: { AAPL: 0.4, MSFT: 0.3 },
+        // 가짜 일봉은 SPY 와 같은 방향으로 움직여서 종목 베타가 1 이다: 판단 전 0 (현금뿐) → 목표 0.4 + 0.3
+        beta: { now: 0, target: 0.7 },
       },
     ]);
     expect(state.live?.lastDecision?.positions[0]).toMatchObject({
@@ -380,8 +383,15 @@ describe("지난 판단 복기", () => {
     expect(report2).toContain("| 2026-12-08 (40일 전) | +1.0% | +2.0% | -1.0% |");
     expect(report2).toContain("비중을 올린 2번 중 1번은 그 뒤 SPY 보다 많이 올랐고");
 
+    // 성적표: 첫 판단에 SPY 를 $650 에 다 산 가상 계좌는 $663 에서 +2.0%
+    expect(report1).toContain("이번 판단부터 기록을 시작했어요");
+    expect(report2).toContain("## 성적표 (가상 계좌와 비교, 코드 계산)");
+    expect(report2).toContain("| SPY 그대로 들고 있기 | +2.0% |");
+    expect(t.notices.at(-1)!.html).toContain("<b>성적</b>");
+
     state = await loadState(t.paths.state);
     expect(state.live?.history).toHaveLength(2);
+    expect(state.live?.shadow?.decisions).toBe(2);
   });
 
   it("주문을 내지 않는 실행(실전 스위치 꺼짐)의 기록은 실전 기록과 섞이지 않는다", async () => {
@@ -390,6 +400,35 @@ describe("지난 판단 복기", () => {
     const state = await loadState(t.paths.state);
     expect(state.dry?.history).toHaveLength(1);
     expect(state.live).toBeUndefined();
+    // 주문을 내지 않으면 봇 쪽이 움직이지 않아 성적표는 만들지 않는다
+    expect(state.dry?.shadow).toBeUndefined();
+  });
+});
+
+describe("칼날 거르기 (기록만)", () => {
+  it("시장 몫을 빼고도 크게 빠진 종목을 매겨 판단 기록과 리포트에 남기지만, 주문은 그대로 낸다", async () => {
+    const t = await setup();
+    // 마이크로소프트만 한 달 새 크게 내려왔다. SPY 와 같은 날 같은 폭으로 출렁여서 베타는 1 가까이 나온다
+    Object.assign(t.broker.stocks.get("MSFT")!, { dailyDrift: -0.01, noise: 0.02 });
+    Object.assign(t.broker.stocks.get("SPY")!, { noise: 0.02 });
+    t.analyst.next = decision([["AAPL", 0.3], ["MSFT", 0.3]]);
+    const out = await runCycle(t.strategy, t.deps, { live: true });
+    expect(out.status).toBe("DONE");
+
+    const state = await loadState(t.paths.state);
+    const gate = state.live!.history![0]!.gate!;
+    expect(Object.keys(gate)).toEqual(["MSFT"]);
+    // 추정치·재무 자료가 없는 가짜 종목이라 '평소대로'로 매기고, 막았을 비중도 없다
+    expect(gate.MSFT).toMatchObject({ mode: "normal", wouldBlock: 0 });
+    expect(gate.MSFT!.m1!).toBeLessThan(-0.15);
+    expect(gate.MSFT!.raised).toBeGreaterThan(0);
+    // 기록만 하므로 마이크로소프트도 산다
+    expect(t.broker.orders.some((o) => o.symbol === "MSFT" && o.side === "BUY")).toBe(true);
+    // AI 에게는 넘기지 않는다
+    expect(buildUserMessage(t.analyst.inputs[0]!)).not.toContain("칼날");
+    const text = await readFile(out.reportPath!, "utf8");
+    expect(text).toContain("## 칼날 거르기 (기록만, 아직 매매에 쓰지 않아요)");
+    expect(text).toMatch(/\| 마이크로소프트 \(MSFT\) \| 평소대로 \|/);
   });
 });
 

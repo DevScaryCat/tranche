@@ -270,3 +270,55 @@ describe("리포트: 시장 환경", () => {
     expect(text).toContain("_* 소비자물가지수 (CPI): 1년 전 달의 값이 발표되지 않아 2025-09-01 값과 견줘");
   });
 });
+
+describe("리포트: 성적표·칼날 거르기·베타", () => {
+  it("첫 판단에는 기록을 시작했다고만 적고, 그 뒤엔 가상 계좌별 누적 수익률과 차이를 적는다", () => {
+    const d = dossier("AAA", "에이", null);
+    const first = report([d], {
+      scorecard: { since: now.toISOString(), decisions: 1, benchmarkSymbol: "SPY", returns: { bot: 0, equalRules: 0, equalPlain: 0, benchmark: 0, noChallenge: 0 } },
+    });
+    expect(first).toContain("## 성적표 (가상 계좌와 비교, 코드 계산)");
+    expect(first).toContain("이번 판단부터 기록을 시작했어요");
+    const later = report([d], {
+      scorecard: { since: now.toISOString(), decisions: 5, benchmarkSymbol: "SPY", returns: { bot: 0.05, equalRules: 0.08, equalPlain: 0.1, benchmark: 0.06, noChallenge: 0.04 } },
+    });
+    expect(later).toContain("| 1종목 똑같이, 봇과 같은 규칙 | +8.0% |");
+    expect(later).toContain("| SPY 그대로 들고 있기 | +6.0% |");
+    expect(later).toContain("AI 가 종목과 현금 비중을 고른 효과 (봇 − 같은 규칙): -3.0%");
+    expect(later).toContain("나눠 사기·상한의 효과 (같은 규칙 − 바로 다 담기): -2.0%");
+    expect(later).toContain("| 봇에서 도전 몫만 뺀 계좌 | +4.0% |");
+    expect(later).toContain("도전 몫의 효과 (봇 − 도전 몫 뺀 계좌): +1.0%");
+    expect(report([d])).not.toContain("## 성적표");
+  });
+
+  it("칼날 거르기는 기록만 한다고 밝히고 매긴 결과와 막았을 비중을 적는다", () => {
+    const text = report([dossier("HOOD", "로빈후드", null)], {
+      gates: [{ symbol: "HOOD", mode: "hold", residual: { m1: -0.2, m3: -0.31 }, reasons: ["시장 몫을 빼고도 빠졌어요", "추정치 하향"], raised: 0.05, wouldBlock: 0.05 }],
+    });
+    expect(text).toContain("## 칼날 거르기 (기록만, 아직 매매에 쓰지 않아요)");
+    expect(text).toContain("| 로빈후드 (HOOD) | 더 사지 않음 | +5.0% | 5.0% | 시장 몫을 빼고도 빠졌어요 / 추정치 하향 |");
+  });
+
+  it("퀀트 표에 베타 칸을 두고 Finnhub 값에는 * 를 붙이며, 봇 몫 전체의 베타를 적는다", () => {
+    const quant = (beta: unknown) => ({
+      momentum12_1: null,
+      vsMa200: null,
+      excessReturn: null,
+      riskAdjMomentum6m: null,
+      volatility: 0.3,
+      volatilityDays: 250,
+      volatilityWindow: "1y",
+      maxWeight: 0.4,
+      maxWeightReason: "",
+      beta,
+    });
+    const a = { ...dossier("AAA", "에이", null), quant: quant({ value: 1.234, source: "daily", days: 252 }) } as Dossier;
+    const b = { ...dossier("BBB", "비", null), quant: quant({ value: 2.5, source: "finnhub" }) } as Dossier;
+    const c = { ...dossier("CCC", "씨", null), quant: quant(null) } as Dossier;
+    const text = report([a, b, c], { portfolioBeta: { benchmark: "SPY", now: 0.4, target: 0.9, unknown: ["CCC"] } });
+    expect(text).toContain("| 에이 (AAA) | - | - | - | 30% (1년) | 40% | 1.23 |");
+    expect(text).toContain("| 비 (BBB) | - | - | - | 30% (1년) | 40% | 2.50* |");
+    expect(text).toContain("| 씨 (CCC) | - | - | - | 30% (1년) | 40% | - |");
+    expect(text).toContain("봇 몫 전체(현금은 0): 판단 전 0.4 → 목표 비중 0.9 (베타를 모르는 CCC 은(는) 빼고 계산)");
+  });
+});
